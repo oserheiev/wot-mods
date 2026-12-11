@@ -2,7 +2,7 @@
 
 ## Project structure
 
-This monorepo holds World of Tanks client mods under `mods/<mod-id>/`. The root `README.md` describes shared commands and the workflow for adding a mod. Root `tools/` and `tests/` cover repository automation. GitHub workflows run checks for affected mods and release one selected mod at a time.
+This monorepo holds three World of Tanks client mods under `mods/<mod-id>/`: Frontline, Tankmate Signal, and WWII Facts. Read the relevant mod's `README.md` for current behavior, settings, and client checks. The root `README.md` describes shared commands and the workflow for adding a mod. Root `tools/` and `tests/` cover repository automation. `shared/mod-ui/mod_ui.py` coordinates the native Mods UI across installed packages. GitHub workflows run checks for affected mods and release one selected mod at a time.
 
 Tankmate Signal lives under `mods/tankmate-signal/`. Read its `README.md` for current behavior and `CONTEXT.md` for domain terminology. The following paths are relative to that mod.
 
@@ -14,11 +14,18 @@ Tankmate Signal lives under `mods/tankmate-signal/`. Read its `README.md` for cu
 - `tests/` contains standard-library unittest regression tests with mocked game APIs.
 - `tools/` contains Scaleform builders and the package verifier.
 
+## Required UI for every mod
+
+- Every mod must include an in-game welcome window. Keep it up to date whenever the mod's behavior, controls, or settings change, so it explains what the mod does and how to use it. Make it available again from the mod's settings in the Garage.
+- Every mod must provide a native in-game panel under **Settings → Mods** with controls for its gameplay and presentation tweaks. Keep the controls, defaults, help text, and translations current. **Apply** and **OK** save changes, and **Cancel** discards pending edits.
+
 ## Runtime compatibility
 
 The game runs Python 2.7. Keep the mod's `src/python/` compatible with it and avoid Python 3-only syntax or APIs. Development tools and tests use Python 3. CI uses 3.13. Passing the mocked tests does not prove Python 2.7 compatibility or native UI behavior.
 
 Use the client's existing APIs and native Scaleform components. Settings must work without Aslain Mod Menu, OpenWG, or another settings provider. Inspect the installed client implementation when changing unfamiliar interfaces rather than guessing method names or event values.
+
+For in-game mod UI design, implementation, or review, read the WoT UI Design Guide at `skills/wot-ui-design-guide/SKILL.md` if it is available in your checkout.
 
 ## Build and verify
 
@@ -38,9 +45,9 @@ The `.wotmod` must use stored ZIP entries, including matching local and central 
 
 Keep tests focused on meaningful behavior: notification ordering and lifecycle, input gating, settings persistence and rollback, mixed roster entities, and package validity. Add regression coverage for behavioral fixes; avoid tests that merely duplicate implementation details.
 
-## Native Settings UI
+## Native Settings and welcome UI
 
-The UI lives at **Settings → Mods → Tankmate Signal**. It contains a concise hotkey control and a Dev mode checkbox with its test-message description. Apply/OK commits both values; Cancel discards pending edits. Dev mode defaults off, persists when saved, and enables Ctrl+F9/Ctrl+F10 test notifications without automatically displaying samples.
+Tankmate Signal's panel includes an enable switch, the message hotkey, silent online and offline previews, and a Garage action to reopen the welcome. Frontline provides an enable switch, check distance, and line style. WWII Facts provides an enable switch and card size. See each mod's README for its current defaults and welcome behavior.
 
 Changes to the ActionScript require rebuilding and committing both the SWF and its companion checksum metadata:
 
@@ -48,11 +55,11 @@ Changes to the ActionScript require rebuilding and committing both the SWF and i
 python -B mods/tankmate-signal/tools/build_settings_ui.py --game-root $gameRoot --ffdec 'C:\Tools\ffdec'
 ```
 
-UI generation needs Java 17+ and FFDec 26.5.0, including its `playerglobal32_0.swc`. Normal installation uses the committed asset and needs neither tool.
+UI generation needs Java 17+ and FFDec 26.5.0, including its `playerglobal32_0.swc`. Normal installation uses the committed assets and needs neither tool. Frontline and WWII Facts package the shared Settings movie under their own asset names. Rebuild and verify all affected packages after changing the shared movie. Use the mod READMEs for the welcome, battle messenger, and minimap rebuild commands.
 
 Preserve the stock tab handlers, lifecycle cleanup, and Apply/OK callbacks. Use native constants and typed tab entries. The stock ViewStack is a **10 × 10 placeholder**, not the content bounds: the bundled tab content rectangle is **802 × 523**. Retain native key-field dimensions and embedded font styles. Reinspect these contracts if the client's Settings UI changes.
 
-After UI changes, restart the client and check both tab levels, native styling, key capture and clearing, the checkbox, Apply/OK, Cancel, persistence after restart, and stock tab switching. State explicitly which checks were actually observed; mocked tests cannot verify rendering or physical keyboard routing.
+After UI changes, restart the client and check the affected mod panels, controls, native styling, Apply/OK, Cancel, persistence after restart, and stock tab switching. For shared UI changes, check each affected mod on its own and with the other mods installed. For welcome changes, check first launch, acknowledgement, reopening from Settings, and preservation of pending edits when returning to Settings. State explicitly which checks you observed in the client. Mocked tests cannot verify rendering or physical keyboard routing.
 
 ## Behavior and release constraints
 
