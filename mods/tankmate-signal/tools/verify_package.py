@@ -17,6 +17,7 @@ WELCOME_UI = "res/gui/flash/tankmateWelcome.swf"
 BATTLE_UI = "res/gui/flash/battleMessenger.swf"
 BATTLE_PM_MODULE = "res/scripts/client/gui/mods/tankmate_battle_pm.pyc"
 TEXTURES = "res/gui/maps/icons/tankmate_signal/"
+BANNER_TEXT_SIZES = TEXTURES + "banner-text-sizes.json"
 ASSETS = {
     MODULE: b"\x03\xf3\r\n",  # Python 2.7 bytecode magic
     SETTINGS_UI: b"CWS",
@@ -25,23 +26,85 @@ ASSETS = {
     BATTLE_PM_MODULE: b"\x03\xf3\r\n",
     "res/scripts/client/gui/mods/tankmate_mod_ui.pyc": b"\x03\xf3\r\n",
     TEXTURES + "welcome-labels.json": b"{",
+    TEXTURES + "banner-styles.json": b"{",
+    "res/system/fonts/tankmate_banner.font": b"<tankmate_banner.font>",
+    "res/system/fonts/tankmate_banner_bold.font": b"<tankmate_banner_bold.font>",
+    BANNER_TEXT_SIZES: b"{",
     TEXTURES + "plate.png": b"\x89PNG\r\n\x1a\n",
     TEXTURES + "profile-online.png": b"\x89PNG\r\n\x1a\n",
     TEXTURES + "profile-offline.png": b"\x89PNG\r\n\x1a\n",
     TEXTURES + "shortcut-keycap.png": b"\x89PNG\r\n\x1a\n",
     TEXTURES + "status-rule.png": b"\x89PNG\r\n\x1a\n",
+    TEXTURES + "status-labels.json": b"{",
     TEXTURES + "whisper-labels.json": b"{",
 }
 ROOT = Path(__file__).resolve().parents[1]
+BANNER_ART = ROOT / "assets" / "banners"
 LABELS = ROOT / "src" / "translations" / "status-labels.json"
+BANNER_STYLES = ROOT / "src" / "translations" / "banner-styles.json"
+SETTINGS_UI_METADATA = ROOT / "assets" / "scaleform" / "settings-window.build.json"
+SETTINGS_UI_SOURCE = ROOT / "src" / "scaleform" / "SettingsWindowUI.mods.as"
 BATTLE_UI_METADATA = ROOT / "assets" / "scaleform" / "battle-messenger.build.json"
 BATTLE_UI_SOURCE = ROOT / "src" / "scaleform" / "BattleMessengerUI.mods.as"
+_ACTION_LABELS = ("ready", "sent", "failed", "pending", "unavailable")
+
+
+def _banner_caption_variants(styles):
+    variants = set()
+    for style in styles:
+        typography = style.get("typography", {})
+        for state in ("online", "offline", "passive"):
+            layout = style[state]
+            name, default_color = ("offline", "#E16D5D") if state == "offline" else ("online", "#9CC280")
+            color = layout.get("statusColor") or layout.get("stateColor") or default_color
+            suffix = "-caps" if layout.get("statusCaps") else "-bold" if typography.get("statusBold") else ""
+            if font := typography.get("statusFont"):
+                suffix += "-" + font.lower()
+            variants.add(f"{name}{suffix}-{color[1:].lower()}")
+
+        action = style["online"]
+        color = (action.get("messageColor") or "#F1EADB")[1:].lower()
+        suffix = "-caps" if action.get("messageCaps") else "-bold" if typography.get("messageBold") else ""
+        variants.update(f"{name}{suffix}-{color}" for name in _ACTION_LABELS)
+        hover = "ffffff" if int(color, 16) >= 0x404040 else "52402a"
+        variants.add(f"ready{suffix}-{hover}")
+    return variants
+
+
+_banner_dimensions = {}
+BANNER_TEXT_NAMES = set()
+_styles = [style for style in json.loads(BANNER_STYLES.read_bytes())["styles"] if style["id"] != "classic"]
+_caption_variants = sorted(_banner_caption_variants(_styles))
+for _style in _styles:
+    for _state in ("online", "offline", "passive"):
+        _asset = f'{TEXTURES}plate-{_style["id"]}-{_state}.png'
+        ASSETS[_asset] = b"\x89PNG\r\n\x1a\n"
+        _banner_dimensions[_asset] = tuple(2 * value for value in _style[_state]["size"])
 for _locale in json.loads(LABELS.read_text(encoding="utf-8")):
     for _state in ("online", "offline"):
         ASSETS[f"{TEXTURES}status-{_locale}-{_state}.png"] = b"\x89PNG\r\n\x1a\n"
     for _state in ("ready", "ready-hover", "sent", "failed", "pending", "unavailable"):
         ASSETS[f"{TEXTURES}whisper-{_locale}-{_state}.png"] = b"\x89PNG\r\n\x1a\n"
+    for _variant in _caption_variants:
+        _stem = f"text-{_locale}-{_variant}"
+        BANNER_TEXT_NAMES.add(_stem)
+        ASSETS[f"{TEXTURES}{_stem}.png"] = b"\x89PNG\r\n\x1a\n"
 MANIFEST = "meta.xml"
+
+
+def verify_banner_text(archive):
+    sizes = json.loads(archive.read(BANNER_TEXT_SIZES))
+    if not isinstance(sizes, dict) or sizes.keys() != BANNER_TEXT_NAMES:
+        raise ValueError("Banner text sizes must include every localized caption")
+    for stem, dimensions in sizes.items():
+        if (not isinstance(dimensions, list) or len(dimensions) != 2
+                or any(type(value) is not int or value <= 0 for value in dimensions)):
+            raise ValueError("Invalid banner text size for " + stem)
+        with archive.open(f"{TEXTURES}{stem}.png") as texture:
+            texture.seek(8)
+            length, chunk, width, height, depth, color = struct.unpack(">I4sIIBB", texture.read(18))
+        if length != 13 or chunk != b"IHDR" or [width, height] != dimensions or (depth, color) != (8, 6):
+            raise ValueError("Invalid RGBA banner text texture for " + stem)
 
 
 def verify_package(path):
@@ -68,6 +131,17 @@ def verify_package(path):
             with archive.open(name) as asset:
                 if asset.read(len(magic)) != magic:
                     raise ValueError("Unexpected file signature for " + name)
+        for catalog in (BANNER_STYLES, LABELS):
+            if archive.read(TEXTURES + catalog.name) != catalog.read_bytes():
+                raise ValueError("Packaged catalog differs from source: " + catalog.name)
+        for name, dimensions in _banner_dimensions.items():
+            texture = archive.read(name)
+            length, chunk, width, height = struct.unpack_from(">I4sII", texture, 8)
+            if length != 13 or chunk != b"IHDR" or (width, height) != dimensions:
+                raise ValueError("Invalid 2x banner texture dimensions for " + name)
+            if texture != (BANNER_ART / Path(name).name).read_bytes():
+                raise ValueError("Packaged banner artwork differs from source: " + name)
+        verify_banner_text(archive)
         settings_ui = archive.read(SETTINGS_UI)
         try:
             body = zlib.decompress(settings_ui[8:])
@@ -76,8 +150,14 @@ def verify_package(path):
             raise ValueError("Invalid Settings UI SWF")
         if len(body) + 8 != size or not all(name in body for name in (
                 b"as_setTankmateSettings", b"tankmate.signal", b"tankmateMods",
-                b"as_setFrontlineSettings", b"frontline.settings")):
+                b"as_setFrontlineSettings", b"frontline.settings", b"banner_style", b"bannerStyleLabels")):
             raise ValueError("Settings UI does not provide the mod settings bridge")
+        metadata = json.loads(SETTINGS_UI_METADATA.read_text(encoding="utf-8"))
+        if hashlib.sha256(settings_ui).hexdigest() != metadata["asset_sha256"]:
+            raise ValueError("Settings UI checksum differs from its build metadata")
+        extension = SETTINGS_UI_SOURCE.read_text(encoding="utf-8").encode("utf-8")
+        if hashlib.sha256(extension).hexdigest() != metadata["extension_sha256"]:
+            raise ValueError("Settings UI movie must be rebuilt from the current source")
         welcome = archive.read(WELCOME_UI)
         try:
             body = zlib.decompress(welcome[8:])

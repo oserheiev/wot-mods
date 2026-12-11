@@ -8,7 +8,7 @@ While the game is minimized, alerts pause and every friend status change is queu
 
 Online alerts include a message button in the Garage and battle. Hold Ctrl to use the mouse during battle, or press **Ctrl+T** while the alert is visible to message the player on the most recently displayed alert. Holding the shortcut sends once. After the client accepts the message for sending, the alert shows **Sent**. If the client rejects it, the button turns red, shows **Couldn’t send**, and becomes inactive. The shortcut hint disappears. Hovering over the active button keeps the alert visible while you use it.
 
-Notifications use an angular panel with a profile silhouette, colored status indicator, and a bronze message area. Clan tags appear beside the nickname when available from the game's contact data.
+The Classic notification uses an angular panel with a profile silhouette, colored status indicator, and a bronze message area. Additional designs vary the layout, status marker, and message control. Clan tags appear beside the nickname when available from the game's contact data.
 
 The button and message follow the current game language, with English as a fallback. The message asks to play in a Platoon and mentions that you are in battle when sent during battle.
 
@@ -28,7 +28,9 @@ Open **Settings → Mods → Tankmate Signal**. Click **Message hotkey**, then p
 
 **Enable Tankmate Signal** is on by default. Turning it off stops presence alerts and their chimes, the message hotkey, custom battle private-message controls, and the automatic welcome. Turning it back on takes a fresh, silent friends-list snapshot.
 
-**Preview online** and **Preview offline** display the corresponding alert with your own nickname and clan tag. The previews work while the mod is disabled and are silent. The online preview shows the message area for reference and has no send action.
+**Banner style** offers the Classic panel and nine additional designs. The arrows beside the two previews cycle through the styles. The name and position above the previews update immediately, along with your nickname, clan tag and pending shortcut on the cards. The selected style applies to new presence alerts after **Apply** or **OK**. **Preview online** and **Preview offline** show the sample on the HUD without applying changes. All previews are silent and available while the mod is disabled. The online sample's message area is passive.
+
+The additional styles scale with the display height. At 1920 × 1080, the widest banner is 400 px. On narrower displays, each banner uses up to 22% of the screen width. The artwork and text scale together so the banner keeps its proportions.
 
 From the Garage, **Show welcome** opens the welcome again. Closing it returns you to the same Settings tab with your pending edits.
 
@@ -36,7 +38,7 @@ From the Garage, **Show welcome** opens the welcome again. Closing it returns yo
 
 Frontline and WWII Facts use the same native **Mods** tab. Update the installed packages together to get the current Settings controls for each mod.
 
-Preferences are saved in `mods/configs/tankmate_signal.json`, for example `{ "whisper_hotkey": "CTRL+T", "enabled": true }`. You can also edit this file while the game is closed. If it is missing, the mod starts enabled with **Ctrl+T**. Old config files containing only the shortcut remain valid.
+Preferences are saved in `mods/configs/tankmate_signal.json`, for example `{ "whisper_hotkey": "CTRL+T", "enabled": true, "banner_style": "classic" }`. You can also edit this file while the game is closed. If it is missing, the mod starts enabled with **Ctrl+T** and the Classic banner. Old config files containing only the shortcut remain valid. A saved style that is no longer available falls back to Classic.
 
 ## Build and install
 
@@ -69,7 +71,7 @@ python -B mods/tankmate-signal/tools/verify_package.py mods/tankmate-signal/dist
 
 `-PackageOnly` builds the archive without writing to the game's mods folder. The verifier checks the manifest, assets, ZIP headers, and checksums. Before distributing a build, try both previews in the Garage and during a battle replay, including the countdown. Check a real friend status change while minimized and after restoring the window.
 
-Also check **Settings → Mods → Tankmate Signal** in the client: confirm both tab levels, key capture, both previews, Apply/OK, Cancel, and the persisted enable switch after a restart. Verify that the original Settings tabs still work. The automated UI tests use mocked game APIs and do not verify actual rendering or client input routing.
+Also check **Settings → Mods → Tankmate Signal** in the client. Confirm both tab levels, key capture, all style selections in the inline preview, both HUD previews, Apply/OK, Cancel, and the persisted style and enable switch after a restart. Verify that the original Settings tabs still work. The automated UI tests use mocked game APIs and do not verify actual rendering or client input routing.
 
 The bundled `assets/scaleform/settings-window.swf` is built from the stock Settings UI and `src/scaleform/SettingsWindowUI.mods.as`. Regenerate it when the client's Settings UI changes, using Java 17+ and the portable FFDec 26.5.0 distribution.
 
@@ -77,7 +79,7 @@ The bundled `assets/scaleform/settings-window.swf` is built from the stock Setti
 python -B mods/tankmate-signal/tools/build_settings_ui.py --game-root $gameRoot --ffdec 'C:\Tools\ffdec'
 ```
 
-The companion `.build.json` records the stock SWF, extension source, and generated asset checksums. Normal packaging and installation use the checked-in SWF and generate the PNG textures from `src/translations/` and the drawing code in the mod's build script. These builds require neither Java nor FFDec.
+The companion `.build.json` records the stock SWF, extension source, and generated asset checksums. Normal packaging and installation use the checked-in SWF and banner artwork in `assets/banners/`. The build script generates localized caption textures from `src/translations/`. These builds require neither Java nor FFDec.
 
 The welcome uses the client's native SimpleDialog frame and button, with its own root class and the mod's existing banner textures. Rebuild `assets/scaleform/welcome-dialog.swf` and its checksum metadata after changing `src/scaleform/TankmateWelcomeUI.as`.
 

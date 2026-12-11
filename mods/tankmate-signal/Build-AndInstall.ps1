@@ -83,6 +83,138 @@ function Write-StatusTexture([string] $Text, [Drawing.Color] $Color, [string] $P
     }
 }
 
+function Write-BannerTextTexture([string] $Text, [string] $Path, [Drawing.Color] $Color, [bool] $Caps, [bool] $Bold, [string] $FontFamilyOverride) {
+    # Render at twice the nominal HUD size. Build-time font fallback also covers
+    # scripts missing from the client's native BigWorld text fonts.
+    # GDI's typographic bounds can exclude overhang from stacked accents.
+    $padding = 36
+    $measurementSurface = [Drawing.Bitmap]::new(1, 1)
+    $measurementGraphics = [Drawing.Graphics]::FromImage($measurementSurface)
+    $fontFamily = if ($FontFamilyOverride) { $FontFamilyOverride } elseif ($Caps) { 'Bahnschrift' } else { 'Segoe UI' }
+    $fontStyle = if ($Caps -or $Bold) { [Drawing.FontStyle]::Bold } else { [Drawing.FontStyle]::Regular }
+    $font = [Drawing.Font]::new($fontFamily, 36, $fontStyle, [Drawing.GraphicsUnit]::Pixel)
+    $format = [Drawing.StringFormat]::GenericTypographic
+    try {
+        $measurementGraphics.TextRenderingHint = [Drawing.Text.TextRenderingHint]::AntiAliasGridFit
+        $extent = $measurementGraphics.MeasureString($Text, $font, [Drawing.PointF]::Empty, $format)
+        $width = [int][Math]::Ceiling($extent.Width) + 2 * $padding
+        $height = [int][Math]::Ceiling($extent.Height) + 2 * $padding
+        $bitmap = [Drawing.Bitmap]::new($width, $height, [Drawing.Imaging.PixelFormat]::Format32bppArgb)
+        try {
+            $graphics = [Drawing.Graphics]::FromImage($bitmap)
+            $brush = [Drawing.SolidBrush]::new($Color)
+            try {
+                $graphics.TextRenderingHint = [Drawing.Text.TextRenderingHint]::AntiAliasGridFit
+                $graphics.DrawString($Text, $font, $brush, $padding, $padding, $format)
+            } finally {
+                $brush.Dispose()
+                $graphics.Dispose()
+            }
+
+            $surface = [Drawing.Rectangle]::new(0, 0, $width, $height)
+            $bits = $bitmap.LockBits($surface, [Drawing.Imaging.ImageLockMode]::ReadOnly,
+                [Drawing.Imaging.PixelFormat]::Format32bppArgb)
+            try {
+                $pixels = [byte[]]::new($bits.Stride * $height)
+                [Runtime.InteropServices.Marshal]::Copy($bits.Scan0, $pixels, 0, $pixels.Length)
+            } finally { $bitmap.UnlockBits($bits) }
+
+            $left = $width
+            $right = -1
+            $top = $height
+            $bottom = -1
+            for ($y = 0; $y -lt $height; $y++) {
+                $rowAlpha = $y * $bits.Stride + 3
+                for ($x = 0; $x -lt $width; $x++) {
+                    if ($pixels[$rowAlpha + 4 * $x] -eq 0) { continue }
+                    if ($x -lt $left) { $left = $x }
+                    if ($x -gt $right) { $right = $x }
+                    if ($y -lt $top) { $top = $y }
+                    $bottom = $y
+                }
+            }
+            if ($right -lt $left) { throw "No glyphs rendered for banner caption '$Text'." }
+            if ($left -eq 0 -or $top -eq 0 -or $right -eq $width - 1 -or $bottom -eq $height - 1) {
+                throw "Glyphs clipped for banner caption '$Text'."
+            }
+
+            # Keep the ink RGB in transparent pixels so linear filtering does
+            # not darken the edges of the alpha mask against transparent black.
+            $inkWidth = $right - $left + 3
+            $inkHeight = $bottom - $top + 3
+            $texture = [Drawing.Bitmap]::new($inkWidth, $inkHeight, [Drawing.Imaging.PixelFormat]::Format32bppArgb)
+            try {
+                $crop = [Drawing.Rectangle]::new(0, 0, $inkWidth, $inkHeight)
+                $inkBits = $texture.LockBits($crop, [Drawing.Imaging.ImageLockMode]::WriteOnly,
+                    [Drawing.Imaging.PixelFormat]::Format32bppArgb)
+                try {
+                    $ink = [byte[]]::new($inkBits.Stride * $inkHeight)
+                    for ($y = 0; $y -lt $inkHeight; $y++) {
+                        $sourceIndex = ($top - 1 + $y) * $bits.Stride + 4 * ($left - 1)
+                        $targetIndex = $y * $inkBits.Stride
+                        for ($x = 0; $x -lt $inkWidth; $x++) {
+                            $ink[$targetIndex] = $Color.B
+                            $ink[$targetIndex + 1] = $Color.G
+                            $ink[$targetIndex + 2] = $Color.R
+                            $ink[$targetIndex + 3] = $pixels[$sourceIndex + 3]
+                            $sourceIndex += 4
+                            $targetIndex += 4
+                        }
+                    }
+                    [Runtime.InteropServices.Marshal]::Copy($ink, 0, $inkBits.Scan0, $ink.Length)
+                } finally { $texture.UnlockBits($inkBits) }
+                $texture.Save($Path, [Drawing.Imaging.ImageFormat]::Png)
+                return @($texture.Width, $texture.Height)
+            } finally { $texture.Dispose() }
+        } finally { $bitmap.Dispose() }
+    } finally {
+        $format.Dispose()
+        $font.Dispose()
+        $measurementGraphics.Dispose()
+        $measurementSurface.Dispose()
+    }
+}
+
+function Add-BannerTextPaletteEntry($Palette, [string] $Name, [bool] $Caps, [string] $Color, [bool] $Bold, [string] $Font) {
+    if ($Color -notmatch '^#[a-f0-9]{6}$') { throw "Invalid banner caption color '$Color'." }
+    $suffix = if ($Caps) { '-caps' } elseif ($Bold) { '-bold' } else { '' }
+    if ($Font) { $suffix += '-' + $Font.ToLowerInvariant() }
+    $hex = $Color.Substring(1).ToLowerInvariant()
+    $Palette["$Name$suffix-$hex"] = @{
+        Name = $Name
+        Caps = $Caps
+        Bold = $Bold
+        Font = $Font
+        Color = [Drawing.ColorTranslator]::FromHtml($Color)
+    }
+}
+
+function Get-BannerTextPalette($Styles) {
+    $palette = [ordered]@{}
+    foreach ($style in $Styles) {
+        if ($style.id -eq 'classic') { continue }
+        foreach ($state in 'online', 'offline', 'passive') {
+            $layout = $style.$state
+            $name = if ($state -eq 'offline') { 'offline' } else { 'online' }
+            $color = $layout.statusColor
+            if (-not $color) { $color = $layout.stateColor }
+            if (-not $color) {
+                $color = if ($name -eq 'offline') { '#E16D5D' } else { '#9CC280' }
+            }
+            Add-BannerTextPaletteEntry $palette $name ([bool]$layout.statusCaps) $color ([bool]$style.typography.statusBold) $style.typography.statusFont
+        }
+        $action = $style.online
+        $caps = [bool]$action.messageCaps
+        $color = if ($action.messageColor) { $action.messageColor } else { '#F1EADB' }
+        foreach ($state in 'ready', 'sent', 'failed', 'pending', 'unavailable') {
+            Add-BannerTextPaletteEntry $palette $state $caps $color ([bool]$style.typography.messageBold)
+        }
+        $hoverColor = if ([Convert]::ToInt32($color.Substring(1), 16) -ge 0x404040) { '#FFFFFF' } else { '#52402A' }
+        Add-BannerTextPaletteEntry $palette 'ready' $caps $hoverColor ([bool]$style.typography.messageBold)
+    }
+    return $palette
+}
+
 function Write-WhisperTexture([string] $Text, [string] $State, [string] $Path) {
     $bitmap = [Drawing.Bitmap]::new(312, 168)
     $graphics = [Drawing.Graphics]::FromImage($bitmap)
@@ -189,6 +321,7 @@ function Write-ProfileTexture([bool] $Online, [string] $Path) {
     }
 }
 
+
 function Write-KeycapTexture([string] $Path) {
     $bitmap = [Drawing.Bitmap]::new(156, 44)
     $graphics = [Drawing.Graphics]::FromImage($bitmap)
@@ -258,8 +391,8 @@ try {
     } else {
         Add-Type -AssemblyName System.Drawing.Common
     }
-    $labels = Get-Content -LiteralPath (Join-Path $translations 'status-labels.json') -Raw -Encoding UTF8 |
-        ConvertFrom-Json
+    $statusLabelsPath = Join-Path $translations 'status-labels.json'
+    $labels = Get-Content -LiteralPath $statusLabelsPath -Raw -Encoding UTF8 | ConvertFrom-Json
     if (-not $labels.en) { throw 'The status label catalog must contain an English fallback.' }
     $onlineColor = [Drawing.Color]::FromArgb(156, 194, 128)
     $offlineColor = [Drawing.Color]::FromArgb(225, 109, 93)
@@ -279,7 +412,11 @@ try {
     }
     $whisperLabelsPath = Join-Path $translations 'whisper-labels.json'
     $whisperLabels = Get-Content -LiteralPath $whisperLabelsPath -Raw -Encoding UTF8 | ConvertFrom-Json
-    foreach ($language in $labels.PSObject.Properties) {
+    $bannerStylesPath = Join-Path $translations 'banner-styles.json'
+    $bannerStyles = Get-Content -LiteralPath $bannerStylesPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $captionPalette = Get-BannerTextPalette $bannerStyles.styles
+    $captionSizes = [ordered]@{}
+    foreach ($language in ($labels.PSObject.Properties | Sort-Object Name)) {
         $locale = $language.Name
         $translation = $whisperLabels.$locale
         foreach ($key in @('ready', 'sent', 'failed', 'pending', 'unavailable', 'message', 'message_hangar')) {
@@ -291,7 +428,23 @@ try {
             $labelKey = $state.Replace('-hover', '')
             Write-WhisperTexture $translation.$labelKey $state $statusImages[$asset]
         }
+        $captions = [ordered]@{ online = $language.Value[0]; offline = $language.Value[1] }
+        foreach ($state in 'ready', 'sent', 'failed', 'pending', 'unavailable') {
+            $captions[$state] = [string] $translation.$state
+        }
+        foreach ($variant in $captionPalette.GetEnumerator()) {
+            $stem = "text-$locale-$($variant.Key)"
+            $asset = "$textureRoot/$stem.png"
+            $statusImages[$asset] = [IO.Path]::GetTempFileName()
+            $text = $captions[$variant.Value.Name]
+            if ($variant.Value.Caps) { $text = $text.ToUpperInvariant() }
+            $captionSizes[$stem] = Write-BannerTextTexture $text $statusImages[$asset] $variant.Value.Color $variant.Value.Caps $variant.Value.Bold $variant.Value.Font
+        }
     }
+    $captionSizesAsset = "$textureRoot/banner-text-sizes.json"
+    $statusImages[$captionSizesAsset] = [IO.Path]::GetTempFileName()
+    [IO.File]::WriteAllText($statusImages[$captionSizesAsset], (ConvertTo-Json -InputObject $captionSizes -Compress),
+        [Text.UTF8Encoding]::new($false))
     foreach ($state in @('online', 'offline')) {
         $asset = "$textureRoot/profile-$state.png"
         $statusImages[$asset] = [IO.Path]::GetTempFileName()
@@ -341,13 +494,25 @@ for source_path, bytecode_path, module in (
         "res/scripts/client/gui/mods/$moduleName.pyc" = $bytecode
         "res/scripts/client/gui/mods/tankmate_battle_pm.pyc" = $battlePmBytecode
         "res/scripts/client/gui/mods/tankmate_mod_ui.pyc" = $modUiBytecode
+        "$textureRoot/status-labels.json" = $statusLabelsPath
         "$textureRoot/whisper-labels.json" = $whisperLabelsPath
+        "$textureRoot/banner-styles.json" = $bannerStylesPath
         "res/gui/flash/tankmateSettings.swf" = (Join-Path $scaleformAssets 'settings-window.swf')
         "res/gui/flash/tankmateWelcome.swf" = (Join-Path $scaleformAssets 'welcome-dialog.swf')
         "res/gui/flash/battleMessenger.swf" = (Join-Path $scaleformAssets 'battle-messenger.swf')
+        "res/system/fonts/tankmate_banner.font" = (Join-Path $PSScriptRoot 'assets/fonts/tankmate_banner.font')
+        "res/system/fonts/tankmate_banner_bold.font" = (Join-Path $PSScriptRoot 'assets/fonts/tankmate_banner_bold.font')
         "$textureRoot/welcome-labels.json" = (Join-Path $translations 'welcome-labels.json')
     }
     foreach ($name in $statusImages.Keys) { $assets[$name] = $statusImages[$name] }
+    $bannerArt = Join-Path $PSScriptRoot 'assets/banners'
+    foreach ($style in $bannerStyles.styles) {
+        if ($style.id -eq 'classic') { continue }
+        foreach ($state in 'online', 'offline', 'passive') {
+            $filename = "plate-$($style.id)-$state.png"
+            $assets["$textureRoot/$filename"] = Join-Path $bannerArt $filename
+        }
+    }
     [WotmodBuilder]::WritePackage($buildStaging, $manifest, $assets.Keys, $assets.Values)
 
     Publish-Package $buildStaging $package

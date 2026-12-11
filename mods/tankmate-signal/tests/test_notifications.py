@@ -12,6 +12,35 @@ SOURCE = Path(__file__).resolve().parents[1] / "src" / "python" / "mod_tankmate_
 TRANSLATIONS = SOURCE.parents[1] / "translations"
 
 
+def resource_bytes(path):
+    filename = Path(path).name
+    if filename == "banner-text-sizes.json":
+        locales = json.loads((TRANSLATIONS / "status-labels.json").read_text(encoding="utf-8"))
+        styles = json.loads((TRANSLATIONS / "banner-styles.json").read_text(encoding="utf-8"))["styles"][1:]
+        captions = set()
+        for style in styles:
+            typography = style.get("typography", {})
+            for state in ("online", "offline", "passive"):
+                design = style[state]
+                caption = "offline" if state == "offline" else "online"
+                color = design.get("statusColor", design.get("stateColor", "#E16D5D" if state == "offline" else "#9CC280"))
+                caps = "-caps" if design.get("statusCaps") else "-bold" if typography.get("statusBold") else ""
+                if font := typography.get("statusFont"):
+                    caps += "-" + font.lower()
+                captions.add(f"{caption}{caps}-{color[1:].lower()}")
+            design = style["online"]
+            caps = "-caps" if design.get("messageCaps") else "-bold" if typography.get("messageBold") else ""
+            color = design.get("messageColor", "#F1EADB")[1:].lower()
+            hover = "ffffff" if int(color, 16) >= 0x404040 else "52402a"
+            for caption in ("ready", "sent", "failed", "pending", "unavailable"):
+                captions.add(f"{caption}{caps}-{color}")
+                if caption == "ready":
+                    captions.add(f"{caption}{caps}-{hover}")
+        return json.dumps({f"text-{locale}-{caption}": [140, 32]
+                           for locale in locales for caption in captions}).encode()
+    return (TRANSLATIONS / filename).read_bytes()
+
+
 def load_mod(test_alert=False):
     modules = {}
 
@@ -28,11 +57,11 @@ def load_mod(test_alert=False):
     stub("BattleReplay", isPlaying=Mock(return_value=False))
     stub("GUI")
     stub("game", handleKeyEvent=Mock(return_value=False))
-    stub("Keys", KEY_LEFTMOUSE=1, KEY_BACKSPACE=14, KEY_DELETE=211, KEY_RETURN=28, KEY_SPACE=57,
-         KEY_ESCAPE=27, KEY_F8=119, KEY_F9=120, KEY_F10=121, KEY_LCONTROL=29, KEY_RCONTROL=157,
+    stub("Keys", KEY_NONE=0, KEY_LEFTMOUSE=256, KEY_BACKSPACE=14, KEY_DELETE=211, KEY_RETURN=28, KEY_SPACE=57,
+         KEY_ESCAPE=1, KEY_F8=66, KEY_F9=67, KEY_F10=68, KEY_LCONTROL=29, KEY_RCONTROL=157,
          KEY_T=20, KEY_LALT=56, KEY_RALT=184, KEY_LSHIFT=42, KEY_RSHIFT=54)
     stub("ResMgr", isFile=Mock(), openSection=Mock(side_effect=lambda path: SimpleNamespace(
-        asBinary=(TRANSLATIONS / Path(path).name).read_bytes())))
+        asBinary=resource_bytes(path))))
     stub("SoundGroups")
     stub("PlayerEvents", g_playerEvents=Mock())
     stub("gui.app_loader.settings", APP_NAME_SPACE=Mock())
@@ -41,7 +70,7 @@ def load_mod(test_alert=False):
     stub("gui.Scaleform.Waiting", Waiting=Mock())
     stub("gui.shared.personality", ServicesLocator=Mock())
     stub("gui.shared.utils", flashObject2Dict=lambda value: value, getPlayerName=Mock(), getPlayerDatabaseID=Mock())
-    stub("gui.shared.utils.key_mapping", getBigworldKey=lambda code: {84: 20, 8: 14, 27: 27}.get(code, code))
+    stub("gui.shared.utils.key_mapping", getBigworldKey=lambda code: {84: 20, 8: 14, 27: 1, 120: 67}.get(code, code))
     stub("gui.SystemMessages", pushMessage=Mock(), SM_TYPE=Mock())
     stub("helpers", getClientLanguage=Mock(return_value="en"),
          dependency=SimpleNamespace(instance=Mock(return_value=SimpleNamespace(
@@ -199,6 +228,20 @@ class NotificationTests(unittest.TestCase):
             self.mod._tick()
         self.assertEqual(errors.getvalue(), "")
 
+    def test_battle_anchor_falls_back_to_the_vehicle_panel(self):
+        mod, _ = load_mod()
+        damage = SimpleNamespace(flashObject=SimpleNamespace(
+            visible=True, stage=SimpleNamespace(stageWidth=1920, stageHeight=1080),
+            getBounds=lambda _: SimpleNamespace(x=48, y=900, width=100, height=100)))
+        page = SimpleNamespace(isGuiVisible=lambda: True,
+                               getComponent=lambda name: damage if name == "damagePanel" else None)
+        mod._battle_page_ref = lambda: page
+
+        position, source = mod._battle_popup_anchor()
+
+        self.assertEqual(source, "vehicle-panel")
+        self.assertAlmostEqual(position[1], 1 - 2 * (900 - 84) / 1080)
+
     def test_pending_waits_through_loading_and_minimization_and_uses_three_slots(self):
         self.configure()
         for name in ("A", "B", "C", "D"):
@@ -328,7 +371,7 @@ class WhisperTests(unittest.TestCase):
         self.messages.sendChatMessage.assert_called_once_with(
             self.mod.makeContactJID.return_value, "Want to platoon? I'm in battle now."
         )
-        self.assertEqual(component.textureName, self.mod._whisper_texture("sent"))
+        self.assertEqual(button.state, "sent")
         self.assertEqual(self.message_received, [])
 
     def test_native_rejection_shows_failure_and_disables_the_button(self):
@@ -339,7 +382,7 @@ class WhisperTests(unittest.TestCase):
 
         button.handleMouseClickEvent(component)
 
-        self.assertEqual(component.textureName, self.mod._whisper_texture("failed"))
+        self.assertEqual(button.state, "failed")
         self.assertEqual(self.mod._whisper_strings()["failed"], "Couldn’t send")
         self.mod.getClientLanguage.return_value = "ru"
         self.assertEqual(self.mod._whisper_strings()["failed"], "Не удалось отправить")
@@ -453,7 +496,7 @@ class WhisperInputTests(unittest.TestCase):
         self.mod._visible_popups.append(self.popup)
 
     def event(self, down):
-        return SimpleNamespace(key=1, isKeyDown=lambda: down)
+        return SimpleNamespace(key=self.mod.Keys.KEY_LEFTMOUSE, isKeyDown=lambda: down)
 
     def test_click_uses_visible_button_bounds_before_game_dispatch(self):
         for scene in ("hangar", "battle"):
@@ -486,6 +529,24 @@ class WhisperInputTests(unittest.TestCase):
 
         self.original.assert_called_once_with(event)
         self.popup.whisper_action.handleMouseClickEvent.assert_not_called()
+
+    def test_styled_slant_corners_pass_through_on_both_sides(self):
+        self.popup.whisper_slant = (0.25, 0.0, 0.0, 0.25)
+        for x, y in ((901, 501), (1019, 579)):
+            self.cursor.position = (x / 960 - 1, 1 - y / 540)
+            self.assertFalse(self.mod._handle_key_event(self.event(True)))
+        self.cursor.position = (0.0, 0.0)
+        self.assertTrue(self.mod._handle_key_event(self.event(True)))
+        self.assertTrue(self.mod._handle_key_event(self.event(False)))
+        self.popup.whisper_action.handleMouseClickEvent.assert_called_once()
+
+    def test_whisper_action_can_send_from_a_text_label(self):
+        button = self.mod.WhisperButton((42, "shared"))
+        button._send_whisper = Mock(return_value=True)
+
+        self.assertTrue(button.handleMouseClickEvent(object()))
+
+        self.assertEqual(button.state, "sent")
 
     def test_send_shortcut_targets_latest_visible_popup_once_while_held(self):
         self.mod._load_settings = Mock()
@@ -539,8 +600,8 @@ class WhisperInputTests(unittest.TestCase):
         self.popup.whisper_action.handleMouseClickEvent.assert_not_called()
 
     def test_configured_shortcut_and_invalid_config_fallback(self):
-        for setting, expected in (("ALT+T", (20, {"ALT"})), ("CTRL+F9", (120, {"CTRL"})),
-                                  ("CTRL+F10", (121, {"CTRL"})), ("CTRL+F8", (119, {"CTRL"})),
+        for setting, expected in (("ALT+T", (20, {"ALT"})), ("CTRL+F9", (67, {"CTRL"})),
+                                  ("CTRL+F10", (68, {"CTRL"})), ("CTRL+F8", (66, {"CTRL"})),
                                   ("CTRL+CTRL+T", (20, {"CTRL"})), (None, (20, {"CTRL"}))):
             with self.subTest(setting=setting):
                 with patch("builtins.open", mock_open(read_data=json.dumps({"whisper_hotkey": setting}))):

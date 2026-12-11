@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
-from test_notifications import load_mod
+from test_notifications import TRANSLATIONS, load_mod
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'shared/mod-ui'))
 from mod_ui import SettingsRegistry
@@ -23,24 +23,52 @@ class ModsSettingsTests(unittest.TestCase):
         self.path = Path(directory.name) / "configs" / "tankmate_signal.json"
         self.mod._CONFIG_PATH = str(self.path)
 
-    def test_apply_persists_both_settings_without_losing_other_config(self):
+    def test_apply_persists_mod_settings_without_losing_other_config(self):
         self.path.parent.mkdir()
         self.path.write_text(json.dumps({"whisper_hotkey": "CTRL+T", "other": 42}))
         self.panel.stage("ALT+T")
         self.panel.on_change({"action": "enabled", "value": False})
+        self.panel.on_change({"action": "banner_style", "index": 1})
         self.assertTrue(self.mod._enabled)
+        self.assertEqual(self.mod._banner_style, "classic")
         self.assertEqual(self.mod._whisper_hotkey_label, "Ctrl+T")
 
         self.assertTrue(self.panel.apply())
 
         self.assertEqual(json.loads(self.path.read_text()),
-                         {"whisper_hotkey": "Alt+T", "enabled": False, "other": 42})
+                         {"whisper_hotkey": "Alt+T", "enabled": False, "banner_style": "21", "other": 42})
         self.assertEqual(self.mod._whisper_hotkey, (20, {"ALT"}))
         self.assertFalse(self.mod._enabled)
         self.mod._enabled = True
+        self.mod._banner_style = "classic"
         self.mod._load_settings()
         self.assertFalse(self.mod._enabled)
+        self.assertEqual(self.mod._banner_style, "21")
         self.assertFalse(self.panel.dirty)
+
+    def test_banner_options_and_config_fallback(self):
+        self.panel.sync_ui()
+        payload = self.window.flashObject.as_setTankmateSettings.call_args.args[0]
+        self.assertEqual(len(set(payload["bannerStyleLabels"])), 10)
+        self.assertEqual([label.split()[0] for label in payload["bannerStyleLabels"][1:]],
+                         ["21", "22", "23", "26", "27", "31", "33", "36", "37"])
+        self.assertEqual(payload["bannerStyle"], 0)
+        locales = json.loads((TRANSLATIONS / "status-labels.json").read_text(encoding="utf-8"))
+        for locale in locales:
+            with self.subTest(locale=locale):
+                self.mod.getClientLanguage.return_value = locale
+                self.panel.sync_ui()
+                labels = self.window.flashObject.as_setTankmateSettings.call_args.args[0]["bannerStyleLabels"]
+                self.assertEqual(len(set(labels)), 10)
+                self.assertTrue(all(labels))
+        for invalid in (-1, 10, True, 2.5, "2", None):
+            self.panel.on_change({"action": "banner_style", "index": invalid})
+            self.assertFalse(self.panel.dirty)
+        self.path.parent.mkdir()
+        for invalid in ("24", "28", "38", "39", "40", "missing-style", ["service"], False):
+            self.path.write_text(json.dumps({"banner_style": invalid}))
+            self.mod._load_settings()
+            self.assertEqual(self.mod._banner_style, "classic")
 
     def test_enabled_defaults_on_and_accepts_only_boolean_config(self):
         self.path.parent.mkdir()
@@ -61,6 +89,7 @@ class ModsSettingsTests(unittest.TestCase):
             getClanInfo=lambda: SimpleNamespace(abbrev="CLAN"))
         self.mod.NotificationPlate = Mock(side_effect=[Mock(), Mock()])
 
+        self.panel.on_change({"action": "banner_style", "index": 1})
         self.panel.on_change({"action": "preview_banner", "online": True})
         self.panel.on_change({"action": "preview_banner", "online": False})
 
@@ -69,13 +98,157 @@ class ModsSettingsTests(unittest.TestCase):
         self.assertEqual(("OwnNickname", False, 0), offline[:3])
         self.assertEqual(["CLAN", "CLAN"], [call.kwargs['clan_tag'] for call in self.mod.NotificationPlate.call_args_list])
         self.assertTrue(all(call.kwargs.get('preview') for call in self.mod.NotificationPlate.call_args_list))
-        self.assertFalse(self.panel.dirty)
+        self.assertTrue(all(call.kwargs.get('style') == '21'
+                            for call in self.mod.NotificationPlate.call_args_list))
+        self.assertTrue(self.panel.dirty)
+        self.assertEqual(self.mod._banner_style, "classic")
         self.assertFalse(self.mod._visible_popups)
         self.assertFalse(self.path.exists())
         last_preview = self.mod._preview_popup
         self.panel.close()
         last_preview.hide.assert_called_once()
         self.assertIsNone(self.mod._preview_popup)
+
+    def test_inline_preview_shows_staged_style_and_shortcut_in_both_states(self):
+        self.mod.getPlayerName.return_value = "OwnNickname"
+        self.mod.getPlayerDatabaseID.return_value = 41
+        self.mod._presence.users_storage.getUser.return_value = SimpleNamespace(
+            getClanInfo=lambda: SimpleNamespace(abbrev="CLAN"))
+        self.mod.getClientLanguage.return_value = "en"
+        self.panel.on_change({"action": "banner_style", "index": 1})
+        self.panel.stage("ALT+T")
+        self.panel.sync_ui()
+
+        payload = self.window.flashObject.as_setTankmateSettings.call_args.args[0]
+        online, offline = payload["bannerPreviews"]
+        self.assertTrue(online["images"][0]["path"].endswith("plate-21-online.png"))
+        self.assertTrue(offline["images"][0]["path"].endswith("plate-21-offline.png"))
+        self.assertIn("Alt+T", [label["text"] for label in online["labels"]])
+        self.assertNotIn("Alt+T", [label["text"] for label in offline["labels"]])
+        self.assertEqual(online["labels"][0]["text"], "OwnNickname")
+        self.assertEqual(online["labels"][0]["clan"], "[CLAN]")
+        self.assertEqual(self.mod._banner_style, "classic")
+        self.assertEqual(self.mod._whisper_hotkey_label, "Ctrl+T")
+
+    def test_open_hud_preview_refreshes_with_pending_style_and_hotkey(self):
+        self.mod._on_settings_opened()
+        self.mod.NotificationPlate = Mock(side_effect=lambda *args, **kwargs: Mock(online=args[1]))
+        self.panel.on_change({"action": "preview_banner", "online": True})
+        original = self.mod._preview_popup
+        self.panel.on_change({"action": "banner_style", "index": 1})
+        styled = self.mod._preview_popup
+        original.hide.assert_called_once()
+
+        self.panel.on_change({"action": "capture"})
+        self.panel.on_change({"action": "key", "code": 8})
+        styled.hide.assert_called_once()
+        call = self.mod.NotificationPlate.call_args
+        self.assertTrue(call.args[1])
+        self.assertEqual(call.kwargs["style"], "21")
+        self.assertEqual(call.kwargs["shortcut"], "")
+        self.assertEqual(self.mod._whisper_hotkey_label, "Ctrl+T")
+
+    def test_ukrainian_preview_supplies_the_same_localized_textures_as_the_hud(self):
+        self.mod.getClientLanguage.return_value = "uk"
+        self.panel.on_change({"action": "banner_style", "index": 8})
+        online, offline = self.window.flashObject.as_setTankmateSettings.call_args.args[0]["bannerPreviews"]
+
+        self.assertEqual([layer["path"].split("/")[-1] for layer in online["images"]],
+                         ["plate-36-online.png", "text-uk-online-bold-9bc178.png", "text-uk-ready-bold-f1eadb.png"])
+        self.assertEqual([layer["path"].split("/")[-1] for layer in offline["images"]],
+                         ["plate-36-offline.png", "text-uk-offline-bold-ed735e.png"])
+
+    def test_action_caption_keeps_a_gap_before_the_shortcut(self):
+        self.mod.getClientLanguage.return_value = "uk"
+        styles = self.mod._banner_styles()[0]
+        online, _ = self.mod._banner_previews("33", styles["33"], "Ctrl+Alt+F9")
+        action = next(layer for layer in online["images"][1:] if layer["role"] == "whisper")
+        shortcut = next(label for label in online["labels"] if label["role"] == "whisperHotkey")
+        self.assertIn("-bold-", action["path"])
+        self.assertLessEqual(action["x"] + action["width"] + 7, shortcut["x"])
+
+    def test_service_alert_aligns_the_status_ink_to_the_nickname(self):
+        self.mod.getClientLanguage.return_value = "uk"
+        design = self.mod._banner_styles()[0]["21"]
+        for state in ("online", "offline", "passive"):
+            with self.subTest(state=state):
+                sample = self.mod._styled_banner_sample("21", state, design[state], "SteelFox", "[WOLF]", "Ctrl+T")
+                status = next(layer for layer in sample["images"] if layer.get("role") == "friendStatus")
+                name = next(label for label in sample["labels"] if label["role"] == "friendName")
+                asset = status["path"].split("/")[-1][:-4]
+                texture_width, _ = self.mod._banner_text_sizes[asset]
+                self.assertAlmostEqual(status["x"] + status["width"] / texture_width, name["x"])
+
+    def test_long_localized_caption_keeps_its_height_where_the_slot_allows(self):
+        self.mod.getClientLanguage.return_value = "fi"
+        design = self.mod._banner_styles()[0]["22"]["offline"]
+        self.mod._banner_text_sizes = {"text-fi-offline-ed735e": [230, 28]}
+
+        sample = self.mod._styled_banner_sample("22", "offline", design, "SteelFox", "[WOLF]", "")
+        status = next(layer for layer in sample["images"] if layer.get("role") == "friendStatus")
+
+        self.assertAlmostEqual(status["height"], design["statusInkHeight"])
+        self.assertLessEqual(status["x"] + status["width"], design["size"][0])
+
+    def test_selected_style_controls_new_notifications_after_apply(self):
+        class Panel:
+            def __init__(self, path):
+                self.textureName = path
+                self.addChild = Mock()
+
+            @property
+            def width(self):
+                return self.size[0]
+
+            @property
+            def height(self):
+                return self.size[1]
+
+        simple = Mock(side_effect=Panel)
+        simple.eMaterialFX = SimpleNamespace(BLEND=1)
+        simple.eFilterType = SimpleNamespace(LINEAR=1)
+        simple.eHAnchor = simple.eVAnchor = SimpleNamespace(LEFT=1, TOP=1)
+        self.mod.GUI.Simple = simple
+        self.mod.GUI.Text = Mock(side_effect=lambda text: SimpleNamespace(
+            text=text, stringDimensions=lambda value: (8 * len(value), 16)))
+        self.mod.GUI.screenResolution = Mock(return_value=(1920, 1080))
+        self.panel.on_change({"action": "banner_style", "index": 9.0})
+        self.assertTrue(self.panel.apply())
+
+        popup = self.mod.NotificationPlate("Friend", False, 0)
+        popup.move(self.mod._HANGAR_POSITION, 1)
+
+        self.assertTrue(popup.backdrop.textureName.endswith("plate-37-offline.png"))
+        self.assertEqual({call.args[1] for call in popup.backdrop.addChild.call_args_list},
+                         {"friendName", "friendStatus"})
+        self.assertEqual(popup.styled_layers["friendStatus"][0].filterType, simple.eFilterType.LINEAR)
+        replay = self.mod.NotificationPlate("Friend", True, 0)
+        self.assertTrue(replay.backdrop.textureName.endswith("plate-37-passive.png"))
+        self.assertIsNone(replay.whisper_bounds)
+        shortcut = "Ctrl+Alt+Shift+F12"
+        preview = self.mod.NotificationPlate("Friend", True, 0, style="23", preview=True, shortcut=shortcut)
+        hint = preview.captions["whisperHotkey"].component
+        self.assertEqual(hint.text, shortcut.encode())
+        self.assertGreater(hint.size[0], 0)
+        self.assertLess(hint.size[0], 8 * len(shortcut))
+
+        service_alert = self.mod.NotificationPlate("SteelFox", False, 0, clan_tag="WOLF", style="21")
+        design = self.mod._banner_styles()[0]["21"]["offline"]
+        sample = self.mod._styled_banner_sample("21", "offline", design, "SteelFox", "[WOLF]", "Ctrl+T")
+        nickname = next(label for label in sample["labels"] if label["role"] == "friendName")
+        tag = service_alert.captions["clanTag"]
+
+        self.assertLess(tag.box["size"], nickname["size"])
+        self.assertEqual(tag.box["size"], nickname["clanSize"])
+        self.assertEqual(tag.box["bold"], nickname["clanBold"])
+
+        for resolution, max_width in (((1920, 1080), 400), ((1440, 1080), 316.8)):
+            with self.subTest(resolution=resolution):
+                self.mod.GUI.screenResolution.return_value = resolution
+                online = self.mod.NotificationPlate("Friend", True, 0, style="36", preview=True)
+                offline = self.mod.NotificationPlate("Friend", False, 0, style="36", preview=True)
+                self.assertAlmostEqual(online.width, max_width)
+                self.assertEqual(offline.width, 264)
 
     def test_clear_binding_is_staged_until_apply(self):
         self.panel.stage("")
@@ -95,6 +268,41 @@ class ModsSettingsTests(unittest.TestCase):
         self.assertEqual(self.panel.shortcut, "Alt+Shift+T")
         self.assertFalse(self.panel.capturing)
 
+    def test_native_key_snapshot_refreshes_long_hotkey_before_apply_and_reloads_after_apply(self):
+        self.mod._on_settings_opened()
+        self.mod.NotificationPlate = Mock(side_effect=lambda *args, **kwargs: Mock(online=args[1]))
+        self.mod.BigWorld.isKeyDown = Mock(return_value=False)
+        self.panel.on_change({"action": "banner_style", "index": 1})
+        self.panel.on_change({"action": "preview_banner", "online": True})
+        self.panel.on_change({"action": "capture"})
+        event = Mock(key=self.mod.Keys.KEY_F9)
+        event.isMouseButton.return_value = False
+        event.isKeyDown.return_value = True
+        event.isRepeatedEvent.return_value = False
+        event.isCtrlDown.return_value = True
+        event.isAltDown.return_value = True
+        event.isShiftDown.return_value = True
+        unknown = Mock(key=self.mod.Keys.KEY_NONE, **{"isMouseButton.return_value": False,
+                       "isKeyDown.return_value": True})
+        self.assertTrue(self.mod._handle_key_event(unknown))
+        self.assertTrue(self.panel.capturing)
+        self.assertTrue(self.mod._handle_key_event(event))
+        event.isKeyDown.return_value = False
+        self.assertTrue(self.mod._handle_key_event(event))
+
+        binding = "Ctrl+Alt+Shift+F9"
+        payload = self.window.flashObject.as_setTankmateSettings.call_args.args[0]
+        online, offline = payload["bannerPreviews"]
+        self.assertIn(binding, [label["text"] for label in online["labels"]])
+        self.assertNotIn(binding, [label["text"] for label in offline["labels"]])
+        self.assertEqual(self.mod.NotificationPlate.call_args.kwargs["shortcut"], binding)
+        self.assertFalse(self.path.exists())
+
+        self.assertTrue(self.panel.apply())
+        self.mod._set_whisper_hotkey("Ctrl+T")
+        self.mod._load_settings()
+        self.assertEqual(self.mod._whisper_hotkey_label, binding)
+
     def test_escape_cancels_capture_and_backspace_clears_binding(self):
         self.panel.on_change({"action": "capture"})
         self.panel.on_change({"action": "key", "code": 27})
@@ -105,7 +313,7 @@ class ModsSettingsTests(unittest.TestCase):
         self.assertEqual(self.panel.shortcut, "")
         self.assertFalse(self.panel.capturing)
 
-    def test_failed_replace_restores_config_and_preserves_both_active_values(self):
+    def test_failed_replace_restores_config_and_preserves_active_values(self):
         self.path.parent.mkdir()
         original = '{"whisper_hotkey": "CTRL+T", "enabled": true}'
         self.path.write_text(original)
@@ -118,11 +326,13 @@ class ModsSettingsTests(unittest.TestCase):
 
         self.panel.stage("ALT+T")
         self.panel.on_change({"action": "enabled", "value": False})
+        self.panel.on_change({"action": "banner_style", "index": 1})
         with patch.object(self.mod.os, "rename", side_effect=fail_new_file):
             self.assertFalse(self.panel.apply())
         self.assertEqual(self.path.read_text(), original)
         self.assertEqual(self.mod._whisper_hotkey_label, "Ctrl+T")
         self.assertTrue(self.mod._enabled)
+        self.assertEqual(self.mod._banner_style, "classic")
         self.assertTrue(self.panel.dirty)
 
 
@@ -153,17 +363,20 @@ class ModsSettingsHookTests(unittest.TestCase):
         self.registry.unregister("battle.0-tankmate-settings")
         self.assertEqual(settings.getDAAPIObject()["url"], "settingsWindow.swf")
 
-    def test_cancel_discards_pending_hotkey_and_enabled(self):
+    def test_cancel_discards_pending_mod_settings(self):
         self.mod._set_whisper_hotkey("CTRL+T")
         self.window._populate()
         self.assertTrue(self.mod._settings_open)
         self.panel.stage("ALT+T")
         self.panel.on_change({"action": "enabled", "value": False})
+        self.panel.on_change({"action": "banner_style", "index": 1})
+        self.assertTrue(self.panel.dirty)
         self.window._dispose()
         self.assertFalse(self.mod._settings_open)
         self.assertNotIn(self.window, self.registry._windows)
         self.assertEqual(self.mod._whisper_hotkey_label, "Ctrl+T")
         self.assertTrue(self.mod._enabled)
+        self.assertEqual(self.mod._banner_style, "classic")
 
     def test_mod_callbacks_do_not_preview_stock_settings(self):
         self.window._populate()

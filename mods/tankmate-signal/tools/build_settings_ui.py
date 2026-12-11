@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
 from zipfile import ZipFile
@@ -52,21 +53,27 @@ def main():
             "net.wg.gui.components.controls.DropdownMenu",
             "net.wg.gui.lobby.settings.vo.TabsDataVo", "net.wg.gui.components.advanced.ButtonBarEx",
             "net.wg.gui.lobby.settings.components.KeyInput", "net.wg.gui.components.controls.CheckBox",
-            "net.wg.gui.components.advanced.FieldSet"))
+            "net.wg.gui.components.advanced.FieldSet", "net.wg.gui.components.controls.Image"))
         text = text.replace("   import net.wg.gui.lobby.settings.SettingsWindow;",
                             "   import net.wg.gui.lobby.settings.SettingsWindow;\n" + imports)
         end = text.rfind("   }")
         if end < 0 or "public dynamic class SettingsWindowUI" not in text:
             raise RuntimeError("The client's Settings root structure changed; inspect it before rebuilding")
-        text = text[:end] + extension.read_text(encoding="utf-8") + "\n" + text[end:]
+        extension_text = extension.read_text(encoding="utf-8")
+        text = text[:end] + extension_text + "\n" + text[end:]
         source.write_text(text, encoding="utf-8")
+        compiled = work / target.name
         subprocess.run([args.java, "-cp", str(ffdec / "ffdec.jar") + ";" + str(ffdec / "lib" / "*"),
                         str(ROOT / "tools" / "CompileScaleformUi.java"), str(work / "settingsWindow.swf"),
                         str(work / "lobby.swf"), str(source), str(ffdec / "flashlib" / "playerglobal32_0.swc"),
-                        str(target)], check=True)
+                        str(compiled)], check=True)
+        with tempfile.TemporaryDirectory(prefix=".settings-ui-", dir=target.parent) as staging:
+            staged = Path(staging) / target.name
+            shutil.copyfile(compiled, staged)
+            staged.replace(target)
         metadata = {
             "base_swf_sha256": hashlib.sha256((work / "settingsWindow.swf").read_bytes()).hexdigest(),
-            "extension_sha256": hashlib.sha256(extension.read_bytes()).hexdigest(),
+            "extension_sha256": hashlib.sha256(extension_text.encode("utf-8")).hexdigest(),
             "asset_sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
             "compiler": "FFDec 26.5.0",
         }

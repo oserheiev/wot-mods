@@ -25,10 +25,20 @@
       private var tankmateWelcome:SoundButtonEx;
       private var tankmateOnlinePreview:SoundButtonEx;
       private var tankmateOfflinePreview:SoundButtonEx;
+      private var tankmatePreviousStyle:SoundButtonEx;
+      private var tankmateNextStyle:SoundButtonEx;
+      private var tankmateStyleName:TextField;
+      private var tankmateStylePosition:TextField;
+      private var tankmateStyleLabel:TextField;
+      private var tankmatePreviewGroup:Sprite;
+      private var tankmatePreviewTitle:TextField;
+      private var tankmatePreviewCaptions:Array = [];
+      private var tankmatePreviewArt:Sprite;
+      private var tankmatePreviewImages:Array = [];
+      private var tankmatePreviewValues:Array = [];
       private var tankmateFieldSet:FieldSet;
       private var tankmateLabel:TextField;
       private var tankmateDescription:TextField;
-      private var tankmateInputManager:Object;
       private var tankmateState:Object;
       private var tankmateSync:Boolean = false;
       private var tankmateCapture:Boolean = false;
@@ -42,14 +52,16 @@
       // These are the stock Settings tab dimensions in the bundled movie.
       private static const TANKMATE_CONTENT_WIDTH:Number = 802;
       private static const TANKMATE_CONTENT_HEIGHT:Number = 523;
+      private static const PREVIEW_SIDE_INSET:Number = 46;
+      private static const PREVIEW_ONLINE_WIDTH:Number = 390;
+      private static const PREVIEW_OFFLINE_WIDTH:Number = 260;
+      private static const PREVIEW_COLUMN_GAP:Number = 12;
+      private static const PREVIEW_ART_HEIGHT:Number = 132;
 
       override protected function configUI() : void
       {
          super.configUI();
          tabs.addEventListener(IndexEvent.INDEX_CHANGE, this.onTankmateTab, false, 1000, true);
-         var inputClass:Class = getDefinitionByName("scaleform.clik.managers.InputDelegate") as Class;
-         this.tankmateInputManager = inputClass["getInstance"]();
-         this.tankmateInputManager.addEventListener("input", this.onTankmateInput, false, 1000, true);
          addEventListener(Event.ENTER_FRAME, this.onTankmateFrame, false, 0, true);
          this.tankmateHooksReady = true;
       }
@@ -200,14 +212,246 @@
          underline.width = TANKMATE_CONTENT_WIDTH - 48;
          this.tankmateContent.addChild(underline);
          this.tankmateWelcome = this.makeWelcomeButton(this.tankmateContent, TANKMATE_LINK);
-         this.tankmateOnlinePreview = this.makePanelButton(this.tankmateContent, 24, 164);
-         this.tankmateOfflinePreview = this.makePanelButton(this.tankmateContent, 266, 164);
+         this.tankmateStyleLabel = this.makeTankmateText();
+         this.tankmateStyleLabel.x = 24;
+         this.tankmateStyleLabel.y = 167;
+         this.tankmateStyleLabel.width = 350;
+         this.tankmateStyleLabel.height = 28;
+         this.tankmateContent.addChild(this.tankmateStyleLabel);
+         this.tankmateStyleName = this.makeTankmateText();
+         this.tankmateStyleName.x = 201;
+         this.tankmateStyleName.y = 164;
+         this.tankmateStyleName.width = 400;
+         this.tankmateStyleName.height = 24;
+         this.tankmateStyleName.defaultTextFormat = new TextFormat("$TextFont", 15, 0xE2DFCD, null, null, null, null, null, "center");
+         this.tankmateContent.addChild(this.tankmateStyleName);
+         this.tankmateStylePosition = this.makeTankmateText();
+         this.tankmateStylePosition.x = 688;
+         this.tankmateStylePosition.y = 166;
+         this.tankmateStylePosition.width = 90;
+         this.tankmateStylePosition.height = 24;
+         this.tankmateStylePosition.defaultTextFormat = new TextFormat("$TextFont", 13, 0xBDB6A3, null, null, null, null, null, "right");
+         this.tankmateContent.addChild(this.tankmateStylePosition);
+         this.buildTankmatePreview();
+         this.tankmatePreviousStyle = this.makeStyleArrow(30, -1);
+         this.tankmateNextStyle = this.makeStyleArrow(TANKMATE_CONTENT_WIDTH - 62, 1);
+         this.tankmateOnlinePreview = this.makePanelButton(this.tankmateContent, 24, 207);
+         this.tankmateOfflinePreview = this.makePanelButton(this.tankmateContent, 266, 207);
          this.tankmateOnlinePreview.addEventListener(ButtonEvent.CLICK, this.onTankmatePreview, false, 0, true);
          this.tankmateOfflinePreview.addEventListener(ButtonEvent.CLICK, this.onTankmatePreview, false, 0, true);
          this.buildFrontlinePane();
          this.buildWwiiFactsPane();
          this.refreshInnerTabs();
          this.syncTankmateControls();
+      }
+
+      private function buildTankmatePreview() : void
+      {
+         var group:Sprite = new Sprite();
+         group.x = 24;
+         group.y = 198;
+         group.mouseEnabled = false;
+         group.mouseChildren = false;
+         group.visible = false;
+         this.tankmatePreviewGroup = group;
+         this.tankmateContent.addChild(group);
+
+         var width:Number = TANKMATE_CONTENT_WIDTH - 48;
+         group.graphics.lineStyle(1, 0x484537, 1, true);
+         group.graphics.moveTo(0, 0);
+         group.graphics.lineTo(width, 0);
+         group.graphics.beginFill(0x1D1D19);
+         group.graphics.drawRect(0, 34, width, 180);
+         group.graphics.endFill();
+         this.tankmatePreviewTitle = this.makeTankmateText();
+         this.tankmatePreviewTitle.y = 9;
+         this.tankmatePreviewTitle.width = width;
+         this.tankmatePreviewTitle.height = 23;
+         var format:TextFormat = new TextFormat("$TextFont", 13, 0xD4CBB7, true);
+         this.tankmatePreviewTitle.defaultTextFormat = format;
+         group.addChild(this.tankmatePreviewTitle);
+
+         for(var index:int = 0; index < 2; index++)
+         {
+            var caption:TextField = this.makeTankmateText();
+            caption.x = index == 0 ? PREVIEW_SIDE_INSET : PREVIEW_SIDE_INSET + PREVIEW_ONLINE_WIDTH + PREVIEW_COLUMN_GAP;
+            caption.y = 43;
+            caption.width = index == 0 ? PREVIEW_ONLINE_WIDTH : PREVIEW_OFFLINE_WIDTH;
+            caption.height = 23;
+            group.addChild(caption);
+            this.tankmatePreviewCaptions.push(caption);
+         }
+         this.tankmatePreviewArt = new Sprite();
+         this.tankmatePreviewArt.y = 66;
+         group.addChild(this.tankmatePreviewArt);
+      }
+
+      private function syncTankmatePreview(data:Object) : Boolean
+      {
+         var samples:Array = data.bannerPreviews as Array;
+         var visible:Boolean = samples != null && samples.length == 2;
+         this.tankmatePreviewGroup.visible = visible;
+         if(!visible)
+         {
+            this.clearTankmatePreview();
+            return false;
+         }
+
+         this.tankmatePreviewTitle.text = data.bannerPreviewLabel;
+         this.tankmatePreviewCaptions[0].text = data.bannerOnlineLabel;
+         this.tankmatePreviewCaptions[1].text = data.bannerOfflineLabel;
+         var values:Array = [];
+         for each(var sample:Object in samples)
+         {
+            values.push(sample.width, sample.height, sample.images.length, sample.labels.length);
+            for each(var image:Object in sample.images)
+            {
+               values.push(image.path, image.x, image.y, image.width, image.height);
+            }
+            for each(var label:Object in sample.labels)
+            {
+               values.push(label.text, label.clan, label.x, label.y, label.width, label.height,
+                  label.color, label.size, label.align, label.bold, label.bannerFont, label.aspect, label.clanBold, label.clanSize);
+            }
+         }
+         if(this.matchesTankmatePreview(values))
+         {
+            return true;
+         }
+
+         this.clearTankmatePreview();
+         this.tankmatePreviewValues = values;
+         var scale:Number = Math.min(PREVIEW_ONLINE_WIDTH / samples[0].width,
+            PREVIEW_OFFLINE_WIDTH / samples[1].width,
+            PREVIEW_ART_HEIGHT / Math.max(samples[0].height, samples[1].height));
+         this.drawTankmatePreview(samples[0], this.tankmatePreviewCaptions[0].x, scale);
+         this.drawTankmatePreview(samples[1], this.tankmatePreviewCaptions[1].x, scale);
+         var center:Number = this.tankmatePreviewGroup.y + this.tankmatePreviewArt.y
+            + Math.max(samples[0].height, samples[1].height) * scale / 2;
+         this.tankmatePreviousStyle.parent.y = this.tankmateNextStyle.parent.y = Math.round(center - 11);
+         return true;
+      }
+
+      private function matchesTankmatePreview(values:Array) : Boolean
+      {
+         if(values.length != this.tankmatePreviewValues.length)
+         {
+            return false;
+         }
+         for(var index:int = 0; index < values.length; index++)
+         {
+            if(values[index] !== this.tankmatePreviewValues[index])
+            {
+               return false;
+            }
+         }
+         return true;
+      }
+
+      private function drawTankmatePreview(sample:Object, left:Number, scale:Number) : void
+      {
+         var artwork:Sprite = new Sprite();
+         artwork.x = left;
+         artwork.scaleX = artwork.scaleY = scale;
+         this.tankmatePreviewArt.addChild(artwork);
+         for each(var layer:Object in sample.images)
+         {
+            var image:Image = new Image();
+            image.x = layer.x;
+            image.y = layer.y;
+            image.smoothing = true;
+            this.tankmatePreviewImages.push({image:image, width:layer.width, height:layer.height});
+            image.addEventListener(Event.CHANGE, this.onTankmatePreviewImage, false, 0, true);
+            artwork.addChild(image);
+            image.source = "img://" + layer.path;
+            if(image.ready)
+            {
+               image.width = layer.width;
+               image.height = layer.height;
+            }
+         }
+         for each(var label:Object in sample.labels)
+         {
+            if(!label.text && !label.clan)
+            {
+               continue;
+            }
+            var field:TextField = this.makeTankmateText();
+            var bannerFont:String = label.bannerFont as String;
+            var aspect:Number = bannerFont ? label.aspect : 1;
+            field.embedFonts = !bannerFont;
+            var format:TextFormat = new TextFormat(bannerFont ? bannerFont : "$TextFont", label.size, label.color, label.bold);
+            format.align = label.align;
+            field.defaultTextFormat = format;
+            // TextField adds a two-pixel gutter before left-aligned text.
+            field.x = label.x - (label.align == "left" ? 2 * aspect : 0);
+            field.y = label.y;
+            field.width = label.width / aspect;
+            field.height = label.height;
+            field.scaleX = aspect;
+            var text:String = label.text;
+            var clan:String = label.clan;
+            field.text = clan ? text + " " + clan : text;
+            var clanFormat:TextFormat = null;
+            if(clan)
+            {
+               clanFormat = new TextFormat();
+               clanFormat.color = bannerFont ? 0xA29B8C : 0xB2AA98;
+               if(bannerFont)
+               {
+                  clanFormat.bold = label.clanBold;
+                  clanFormat.size = label.clanSize;
+               }
+               field.setTextFormat(clanFormat, text.length + 1, field.length);
+            }
+            // TextField reserves a two-pixel gutter on each side.
+            var fit:Number = Math.min(1, (label.width / aspect - 4) / field.textWidth,
+               (field.height - 4) / field.textHeight);
+            if(fit < 1)
+            {
+               format.size = Math.max(1, Math.floor(label.size * fit));
+               field.setTextFormat(format);
+               if(clanFormat)
+               {
+                  if(bannerFont)
+                  {
+                     clanFormat.size = Math.max(1, Math.floor(label.clanSize * fit));
+                  }
+                  field.setTextFormat(clanFormat, text.length + 1, field.length);
+               }
+            }
+            field.y += Math.max(0, Math.floor((field.height - field.textHeight - 4) / 2));
+            artwork.addChild(field);
+         }
+      }
+
+      private function onTankmatePreviewImage(event:Event) : void
+      {
+         var image:Image = event.currentTarget as Image;
+         for each(var item:Object in this.tankmatePreviewImages)
+         {
+            if(item.image == image && image.ready)
+            {
+               image.width = item.width;
+               image.height = item.height;
+               return;
+            }
+         }
+      }
+
+      private function clearTankmatePreview() : void
+      {
+         for each(var item:Object in this.tankmatePreviewImages)
+         {
+            item.image.removeEventListener(Event.CHANGE, this.onTankmatePreviewImage);
+            item.image.dispose();
+         }
+         this.tankmatePreviewImages = [];
+         this.tankmatePreviewValues = [];
+         while(this.tankmatePreviewArt.numChildren > 0)
+         {
+            this.tankmatePreviewArt.removeChildAt(this.tankmatePreviewArt.numChildren - 1);
+         }
       }
 
       private function buildFrontlinePane() : void
@@ -222,8 +466,10 @@
          this.frontlineEnabled.addEventListener(Event.SELECT, this.onFrontlineEnabled, false, 0, true);
          this.frontlineDistanceLabel = this.frontlineLabel(113);
          this.frontlineStyleLabel = this.frontlineLabel(161);
-         this.frontlineDistance = this.frontlineMenu(110, 3);
-         this.frontlineStyle = this.frontlineMenu(158, 2);
+         this.frontlineDistance = this.makePanelMenu(this.frontlineContent, 110, 3);
+         this.frontlineStyle = this.makePanelMenu(this.frontlineContent, 158, 2);
+         this.frontlineDistance.addEventListener(ListEvent.INDEX_CHANGE, this.onFrontlineChoice, false, 0, true);
+         this.frontlineStyle.addEventListener(ListEvent.INDEX_CHANGE, this.onFrontlineChoice, false, 0, true);
          this.frontlineError = this.frontlineLabel(206);
          this.frontlineError.visible = false;
          this.frontlineWelcome = this.makeWelcomeButton(this.frontlineContent, FRONTLINE_LINK);
@@ -239,12 +485,38 @@
          return button;
       }
 
+      private function makeStyleArrow(left:Number, direction:int) : SoundButtonEx
+      {
+         var holder:Sprite = new Sprite();
+         holder.x = left;
+         // ButtonBlack uses a fixed-width timeline skin. Scale the holder to keep its hit area inside the gutter.
+         holder.scaleX = 0.2;
+         this.tankmateContent.addChild(holder);
+         var button:SoundButtonEx = this.makePanelButton(holder, 0, 0);
+         button.label = "";
+         button.visible = true;
+         button.addEventListener(ButtonEvent.CLICK, this.onTankmateStyle, false, 0, true);
+         var arrow:Sprite = new Sprite();
+         arrow.mouseEnabled = false;
+         arrow.x = 80;
+         arrow.y = 11;
+         arrow.scaleX = direction / holder.scaleX;
+         arrow.graphics.lineStyle(2, 0xD4CBB7, 1, true);
+         arrow.graphics.moveTo(-2, -4);
+         arrow.graphics.lineTo(2, 0);
+         arrow.graphics.lineTo(-2, 4);
+         holder.addChild(arrow);
+         holder.visible = false;
+         return button;
+      }
+
       private function makePanelButton(parent:Sprite, left:Number, top:Number) : SoundButtonEx
       {
          var button:SoundButtonEx = this.makeTankmateComponent(Linkages.BUTTON_BLACK) as SoundButtonEx;
          button.x = left;
          button.y = top;
          button.setSize(230, 28);
+         button.useHtmlText = true;
          button.visible = false;
          parent.addChild(button);
          return button;
@@ -266,15 +538,7 @@
          this.wwiiFactsSizeLabel.width = 350;
          this.wwiiFactsSizeLabel.height = 28;
          this.wwiiFactsContent.addChild(this.wwiiFactsSizeLabel);
-         this.wwiiFactsSize = this.makeTankmateComponent("DropdownMenuUI") as DropdownMenu;
-         this.wwiiFactsSize.dropdown = "DropdownMenu_ScrollingList";
-         this.wwiiFactsSize.itemRenderer = "DropDownListItemRendererSound";
-         this.wwiiFactsSize.x = 414;
-         this.wwiiFactsSize.y = 110;
-         this.wwiiFactsSize.width = 156;
-         this.wwiiFactsSize.rowCount = 3;
-         this.wwiiFactsSize.dataProvider = new DataProvider([]);
-         this.wwiiFactsContent.addChild(this.wwiiFactsSize);
+         this.wwiiFactsSize = this.makePanelMenu(this.wwiiFactsContent, 110, 3);
          this.wwiiFactsSize.addEventListener(ListEvent.INDEX_CHANGE, this.onWwiiFactsSize, false, 0, true);
          this.wwiiFactsError = this.makeTankmateText();
          this.wwiiFactsError.x = 24;
@@ -298,7 +562,7 @@
             this.wwiiFactsSizeLabel.text = data.sizeLabel;
             if(this.wwiiFactsSize.dataProvider.length == 0)
             {
-               this.wwiiFactsSize.dataProvider = this.frontlineChoices(data.sizeLabels);
+               this.wwiiFactsSize.dataProvider = this.panelChoices(data.sizeLabels);
             }
             this.wwiiFactsSize.selectedIndex = int(data.size);
             this.wwiiFactsError.text = data.saveErrorLabel;
@@ -329,7 +593,8 @@
          button.visible = label != null && label.length > 0;
          if(button.visible)
          {
-            button.label = label;
+            var escaped:String = label.split("&").join("&amp;").split("<").join("&lt;").split(">").join("&gt;");
+            button.label = '<font size="16">' + escaped + '</font>';
          }
       }
 
@@ -366,15 +631,15 @@
          this.setPanelButtonLabel(this.frontlineWelcome, data.welcomeLabel);
          if(this.frontlineDistance.dataProvider.length == 0)
          {
-            this.frontlineDistance.dataProvider = this.frontlineChoices(data.distanceLabels);
-            this.frontlineStyle.dataProvider = this.frontlineChoices(data.styleLabels);
+            this.frontlineDistance.dataProvider = this.panelChoices(data.distanceLabels);
+            this.frontlineStyle.dataProvider = this.panelChoices(data.styleLabels);
          }
          this.frontlineDistance.selectedIndex = int(data.distance);
          this.frontlineStyle.selectedIndex = int(data.style);
          this.tankmateSync = false;
       }
 
-      private function frontlineChoices(labels:Array) : DataProvider
+      private function panelChoices(labels:Array) : DataProvider
       {
          var rows:Array = [];
          for each(var label:String in labels)
@@ -395,7 +660,7 @@
          return label;
       }
 
-      private function frontlineMenu(top:Number, rowCount:int) : DropdownMenu
+      private function makePanelMenu(parent:Sprite, top:Number, rowCount:int) : DropdownMenu
       {
          var dropdown:DropdownMenu = this.makeTankmateComponent("DropdownMenuUI") as DropdownMenu;
          dropdown.dropdown = "DropdownMenu_ScrollingList";
@@ -405,8 +670,7 @@
          dropdown.width = 156;
          dropdown.rowCount = rowCount;
          dropdown.dataProvider = new DataProvider([]);
-         this.frontlineContent.addChild(dropdown);
-         dropdown.addEventListener(ListEvent.INDEX_CHANGE, this.onFrontlineChoice, false, 0, true);
+         parent.addChild(dropdown);
          return dropdown;
       }
 
@@ -557,6 +821,27 @@
          }
          this.setPanelButtonLabel(this.tankmateOnlinePreview, data.onlinePreviewLabel);
          this.setPanelButtonLabel(this.tankmateOfflinePreview, data.offlinePreviewLabel);
+         var styles:Array = data.bannerStyleLabels as Array;
+         var hasStyle:Boolean = styles != null && styles.length > 0;
+         this.tankmateStyleName.visible = this.tankmateStyleLabel.visible = this.tankmateStylePosition.visible = hasStyle;
+         if(hasStyle)
+         {
+            var styleIndex:int = int(data.bannerStyle);
+            this.tankmateStyleLabel.text = data.bannerStyleLabel;
+            this.tankmateStyleName.text = styles[styleIndex];
+            this.tankmateStylePosition.text = (styleIndex + 1) + " / " + styles.length;
+         }
+         var hasPreview:Boolean = this.syncTankmatePreview(data);
+         var canCycle:Boolean = hasStyle && styles.length > 1;
+         this.tankmatePreviousStyle.parent.visible = this.tankmateNextStyle.parent.visible = canCycle;
+         if(!hasPreview)
+         {
+            this.tankmatePreviousStyle.parent.y = this.tankmateNextStyle.parent.y = 162;
+         }
+         this.tankmateOnlinePreview.x = hasPreview ? this.tankmatePreviewGroup.x + this.tankmatePreviewCaptions[0].x : 24;
+         this.tankmateOfflinePreview.x = hasPreview ? this.tankmatePreviewGroup.x + this.tankmatePreviewCaptions[1].x : 266;
+         this.tankmateOnlinePreview.y = this.tankmateOfflinePreview.y = hasPreview ? 426 : (hasStyle ? 207 : 164);
+         this.tankmateWelcome.y = hasPreview ? 471 : (hasStyle ? 253 : 218);
          this.tankmateWelcome.data = this.settingsLink(data, TANKMATE_LINK);
          this.setPanelButtonLabel(this.tankmateWelcome, data.welcomeLabel);
          this.tankmateKey.selected = this.tankmateCapture;
@@ -591,17 +876,16 @@
             {action:"preview_banner", online:event.currentTarget == this.tankmateOnlinePreview});
       }
 
-      private function onTankmateInput(event:Event) : void
+      private function onTankmateStyle(event:ButtonEvent) : void
       {
-         if(this.tankmateActive && this.tankmateContent != null && this.tankmateContent.visible && this.tankmateCapture)
+         if(!this.tankmateSync && this.tankmateActive && this.tankmateContent.visible
+            && this.tankmateStyleName.visible)
          {
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            var details:Object = Object(event).details;
-            if(details.value == "keyDown")
-            {
-               onSettingsChangeS(this.settingsLink(this.tankmateState, TANKMATE_LINK), {action:"key", code:Number(details.code)});
-            }
+            var count:int = this.tankmateState.bannerStyleLabels.length;
+            var step:int = event.currentTarget == this.tankmatePreviousStyle ? -1 : 1;
+            var index:int = (int(this.tankmateState.bannerStyle) + count + step) % count;
+            onSettingsChangeS(this.settingsLink(this.tankmateState, TANKMATE_LINK),
+               {action:"banner_style", index:index});
          }
       }
 
@@ -628,13 +912,9 @@
       {
          removeEventListener(Event.ENTER_FRAME, this.onTankmateFrame);
          tabs.removeEventListener(IndexEvent.INDEX_CHANGE, this.onTankmateTab);
-         if(this.tankmateInputManager != null)
-         {
-            this.tankmateInputManager.removeEventListener("input", this.onTankmateInput);
-            this.tankmateInputManager = null;
-         }
          if(this.tankmatePane != null)
          {
+            this.clearTankmatePreview();
             this.tankmateKey.removeEventListener(Event.SELECT, this.onTankmateCapture);
             this.tankmateEnabled.removeEventListener(Event.SELECT, this.onTankmateEnabled);
             this.tankmateKey.dispose();
@@ -645,6 +925,10 @@
             this.tankmateOfflinePreview.removeEventListener(ButtonEvent.CLICK, this.onTankmatePreview);
             this.tankmateOnlinePreview.dispose();
             this.tankmateOfflinePreview.dispose();
+            this.tankmatePreviousStyle.removeEventListener(ButtonEvent.CLICK, this.onTankmateStyle);
+            this.tankmateNextStyle.removeEventListener(ButtonEvent.CLICK, this.onTankmateStyle);
+            this.tankmatePreviousStyle.dispose();
+            this.tankmateNextStyle.dispose();
             this.wwiiFactsEnabled.removeEventListener(Event.SELECT, this.onWwiiFactsEnabled);
             this.wwiiFactsEnabled.dispose();
             this.wwiiFactsSize.removeEventListener(ListEvent.INDEX_CHANGE, this.onWwiiFactsSize);
