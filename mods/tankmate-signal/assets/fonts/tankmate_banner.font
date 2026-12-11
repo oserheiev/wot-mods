@@ -1,0 +1,10 @@
+<tankmate_banner.font>
+  <creation>
+    <sourceFont>Arial</sourceFont>
+    <sourceFontSize>32</sourceFontSize>
+    <effectsMargin>1</effectsMargin>
+    <textureMargin>1</textureMargin>
+    <unicodeRange>U+0020-U+00FF</unicodeRange>
+    <unicodeRange>U+0400-U+04FF</unicodeRange>
+  </creation>
+</tankmate_banner.font>

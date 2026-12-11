@@ -1,9 +1,23 @@
+import json
 from pathlib import Path
+import struct
 import tempfile
 import unittest
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
-from tools.verify_package import ASSETS, BATTLE_UI, MANIFEST, SETTINGS_UI, WELCOME_UI, verify_package
+from tools.verify_package import (
+    ASSETS, BANNER_ART, BANNER_STYLES, BANNER_TEXT_NAMES, BANNER_TEXT_SIZES, BATTLE_UI, LABELS, MANIFEST,
+    SETTINGS_UI, TEXTURES, WELCOME_UI, verify_package,
+)
+
+
+SCALEFORM_ASSETS = Path(__file__).resolve().parents[1] / "assets" / "scaleform"
+BANNER_DIMENSIONS = {
+    f'{TEXTURES}plate-{style["id"]}-{state}.png': style[state]["size"]
+    for style in json.loads(BANNER_STYLES.read_bytes())["styles"]
+    if style["id"] != "classic"
+    for state in ("online", "offline", "passive")
+}
 
 
 class PackageTests(unittest.TestCase):
@@ -12,18 +26,38 @@ class PackageTests(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.package = Path(directory.name) / "tankmate-signal.wotmod"
 
-    def write_package(self, compression=ZIP_STORED, missing=None, invalid_welcome=False):
+    def write_package(self, compression=ZIP_STORED, missing=None, invalid_welcome=False, wrong_dimensions=None,
+                      changed_artwork=None):
+        source_assets = {
+            SETTINGS_UI: SCALEFORM_ASSETS / "settings-window.swf",
+            WELCOME_UI: SCALEFORM_ASSETS / "welcome-dialog.swf",
+            BATTLE_UI: SCALEFORM_ASSETS / "battle-messenger.swf",
+            TEXTURES + BANNER_STYLES.name: BANNER_STYLES,
+            TEXTURES + LABELS.name: LABELS,
+        }
+        caption_sizes = {stem: [72, 26] for stem in sorted(BANNER_TEXT_NAMES)}
         with ZipFile(self.package, "w", compression=compression, compresslevel=0) as archive:
             archive.writestr(MANIFEST, "<root><id>local.friendpresence.probe</id>"
                              "<name>Tankmate Signal</name><version>1.2.3</version></root>")
             for name, signature in ASSETS.items():
-                if name != missing:
-                    source = {SETTINGS_UI: 'settings-window.swf', WELCOME_UI: 'welcome-dialog.swf',
-                              BATTLE_UI: 'battle-messenger.swf'}.get(name)
-                    content = (Path(__file__).resolve().parents[1] / 'assets' / 'scaleform' / source).read_bytes() if source else signature
-                    if name == WELCOME_UI and invalid_welcome:
-                        content = signature
-                    archive.writestr(name, content)
+                if name == missing:
+                    continue
+                content = signature
+                if name in BANNER_DIMENSIONS:
+                    content = (BANNER_ART / Path(name).name).read_bytes()
+                    if name == wrong_dimensions:
+                        content = content[:16] + struct.pack(">I", BANNER_DIMENSIONS[name][0]) + content[20:]
+                    if name == changed_artwork:
+                        content += b"modified artwork"
+                elif name == BANNER_TEXT_SIZES:
+                    content = json.dumps(caption_sizes)
+                elif (stem := Path(name).stem) in caption_sizes:
+                    width, height = caption_sizes[stem]
+                    png_width = width - 1 if name == wrong_dimensions else width
+                    content += struct.pack(">I4sIIBB", 13, b"IHDR", png_width, height, 8, 6)
+                elif name in source_assets and not (name == WELCOME_UI and invalid_welcome):
+                    content = source_assets[name].read_bytes()
+                archive.writestr(name, content)
 
     def test_accepts_expected_stored_package(self):
         self.write_package()
@@ -39,9 +73,35 @@ class PackageTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Archive entries"):
             verify_package(self.package)
 
+    def test_requires_localized_banner_captions(self):
+        self.write_package(missing=TEXTURES + "text-uk-online-9bc178.png")
+        with self.assertRaisesRegex(ValueError, "Archive entries"):
+            verify_package(self.package)
+
+    def test_requires_hover_caption_in_the_style_palette(self):
+        self.write_package(missing=TEXTURES + "text-uk-ready-bold-ffffff.png")
+        with self.assertRaisesRegex(ValueError, "Archive entries"):
+            verify_package(self.package)
+
+    def test_requires_caption_dimensions_to_match_the_manifest(self):
+        stem = "text-uk-offline-bold-ed735e"
+        self.write_package(wrong_dimensions=TEXTURES + stem + ".png")
+        with self.assertRaisesRegex(ValueError, "Invalid RGBA banner text texture for " + stem):
+            verify_package(self.package)
+
     def test_rejects_invalid_welcome_movie(self):
         self.write_package(invalid_welcome=True)
         with self.assertRaisesRegex(ValueError, 'Invalid welcome UI'):
+            verify_package(self.package)
+
+    def test_rejects_banner_texture_at_the_wrong_resolution(self):
+        self.write_package(wrong_dimensions=TEXTURES + "plate-21-passive.png")
+        with self.assertRaisesRegex(ValueError, "Invalid 2x banner texture dimensions"):
+            verify_package(self.package)
+
+    def test_rejects_banner_artwork_replaced_with_a_different_texture(self):
+        self.write_package(changed_artwork=TEXTURES + "plate-33-online.png")
+        with self.assertRaisesRegex(ValueError, "Packaged banner artwork differs from source"):
             verify_package(self.package)
 
     def test_rejects_inconsistent_local_compression_header(self):

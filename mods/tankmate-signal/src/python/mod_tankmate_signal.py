@@ -46,7 +46,6 @@ _BATTLE_ANCHOR_COMPONENTS = ('playersPanel', 'battleMessenger', 'damagePanel')
 _PLATE_TEXTURE_ROOT = 'gui/maps/icons/tankmate_signal/'
 _PLATE_WIDTH = 256.0
 _PLATE_HEIGHT = 84.0
-_TEXT_INSET = 76.0
 _TEXT_RIGHT_PADDING = 20.0
 _STATUS_WIDTH = 160.0
 _STATUS_HEIGHT = 22.0
@@ -59,8 +58,10 @@ _MAX_ENTRY_STEP = 0.05
 _NOTIFICATION_CHIME = 'gui_pbs_reward_item'
 _WHISPER_WIDTH = 156.0
 _ACTION_SLANT = 24.0
+_CLASSIC_ACTION_INSETS = (_ACTION_SLANT / _WHISPER_WIDTH, 0.0, 0.0, 0.0)
 _CONFIG_PATH = 'mods/configs/tankmate_signal.json'
 _DEFAULT_WHISPER_HOTKEY = 'CTRL+T'
+_DEFAULT_BANNER_STYLE = 'classic'
 _MODIFIER_KEYS = {
     'CTRL': (Keys.KEY_LCONTROL, Keys.KEY_RCONTROL),
     'ALT': (Keys.KEY_LALT, Keys.KEY_RALT),
@@ -84,7 +85,13 @@ _whisper_hotkey_down = False
 _MODS_SETTINGS_LINK = 'battle.0-tankmate-settings'
 _SETTINGS_UI = 'tankmateSettings.swf'
 _enabled = True
+_banner_style = _DEFAULT_BANNER_STYLE
+_banner_catalog = None
+_status_catalog = None
+_banner_text_sizes = None
 _settings_open = False
+_settings_capture = None
+_settings_capture_keys = set()
 _welcome_read = False
 _ui = None
 _uninstall_battle_pm = None
@@ -166,7 +173,7 @@ class WhisperButton(object):
         self.friend_key = friend_key
         self.state = 'ready'
 
-    def handleMouseClickEvent(self, component, _position=None):
+    def handleMouseClickEvent(self, _component, _position=None):
         if self.state == 'ready':
             _log('whisper button clicked')
             try:
@@ -175,7 +182,6 @@ class WhisperButton(object):
                 self.state = 'failed'
                 _log('whisper attempt failed')
                 traceback.print_exc()
-            component.textureName = _whisper_texture(self.state)
         return True
 
     def _send_whisper(self):
@@ -248,6 +254,32 @@ def _whisper_strings():
     return _localized_strings(_whisper_catalog)
 
 
+def _banner_styles():
+    global _banner_catalog
+    if _banner_catalog is None:
+        section = ResMgr.openSection(_PLATE_TEXTURE_ROOT + 'banner-styles.json')
+        # Keep the presentation order in the catalog and save stable IDs in the config.
+        catalog = json.loads(section.asBinary)
+        for style in catalog['styles']:
+            typography = style.get('typography')
+            if typography:
+                for state in ('online', 'offline', 'passive'):
+                    design = typography.copy()
+                    design.update(style[state])
+                    style[state] = design
+        _banner_catalog = (OrderedDict((style['id'], style) for style in catalog['styles']),
+                           catalog['labels'], catalog.get('previewLabels', {'en': 'Preview'}))
+    return _banner_catalog
+
+
+def _status_labels():
+    global _status_catalog
+    if _status_catalog is None:
+        section = ResMgr.openSection(_PLATE_TEXTURE_ROOT + 'status-labels.json')
+        _status_catalog = json.loads(section.asBinary)
+    return _localized_strings(_status_catalog)
+
+
 def _localized_strings(catalog):
     for candidate in _language_candidates():
         if candidate in catalog:
@@ -264,10 +296,124 @@ def _whisper_texture(state, hovered=False):
     return _PLATE_TEXTURE_ROOT + 'whisper-en-' + suffix + '.png'
 
 
+def _image_layer(path, x, y, width, height):
+    return dict(path=path, x=x, y=y, width=width, height=height)
+
+
+def _caption(role, text, slot, color, size, align='left', clan=''):
+    x, y, width, height = slot
+    return dict(role=role, text=text, clan=clan, x=x, y=y, width=width, height=height,
+                color=int(color.lstrip('#'), 16), size=size, align=align, bold=role == 'friendName')
+
+
+def _styled_caption(design, key, role, text, color, align='left', clan=''):
+    slot = design[key]
+    caps = bool(design.get(key + 'Caps'))
+    if caps:
+        text = text.upper()
+    size = design.get(key + 'Size', int(round(slot[3] * (0.87 if key == 'name' else 0.8))))
+    label = _caption(role, text, slot, design.get(key + 'Color', color),
+                     size, design.get(key + 'Align', align), clan)
+    label['bannerFont'] = 'Arial'
+    label['bold'] = label['bold'] or caps or bool(design.get(key + 'Bold'))
+    if clan:
+        label['clanBold'] = caps or bool(design.get('clanBold'))
+        label['clanSize'] = design.get('clanSize', max(11, size - 2))
+    label['aspect'] = design.get(key + 'Aspect', 1.0)
+    return label
+
+
+def _styled_caption_image(design, key, role, caption, color, align='left', hovered=False):
+    global _banner_text_sizes
+    if _banner_text_sizes is None:
+        section = ResMgr.openSection(_PLATE_TEXTURE_ROOT + 'banner-text-sizes.json')
+        _banner_text_sizes = json.loads(section.asBinary)
+    color = design.get(key + 'Color', color).lstrip('#')
+    if hovered:
+        color = 'FFFFFF' if int(color, 16) >= 0x404040 else '52402A'
+    face = '-bold' if design.get(key + 'Bold') else ''
+    face = '-caps' if design.get(key + 'Caps') else face
+    font = design.get(key + 'Font')
+    if font:
+        face += '-' + font.lower()
+    suffix = face + '-' + color.lower()
+    for locale in _language_candidates():
+        name = 'text-%s-%s%s' % (locale, caption, suffix)
+        if name in _banner_text_sizes:
+            break
+    source_width, source_height = _banner_text_sizes[name]
+    x, y, width, height = design[key]
+    ink_height = design.get(key + 'InkHeight', height * 0.71)
+    aspect = design.get(key + 'Aspect', 1.0)
+    preferred_scale = ink_height / float(source_height)
+    horizontal_scale = min(preferred_scale * aspect, width / float(source_width))
+    # Allow up to 25% additional horizontal compression before reducing height.
+    vertical_scale = min(preferred_scale, horizontal_scale / (aspect * 0.75))
+    text_width, text_height = source_width * horizontal_scale, source_height * vertical_scale
+    if design.get(key + 'Align', align) == 'center':
+        x += (width - text_width) / 2.0
+    else:
+        # The caption texture has one transparent pixel before its first glyph.
+        x -= horizontal_scale
+    layer = _image_layer(_PLATE_TEXTURE_ROOT + name + '.png', x, y + (height - text_height) / 2.0,
+                         text_width, text_height)
+    layer['role'] = role
+    return layer
+
+
+def _styled_banner_sample(style, state, design, name, clan, shortcut):
+    width, height = design['size']
+    images = [_image_layer(_PLATE_TEXTURE_ROOT + 'plate-' + style + '-' + state + '.png', 0, 0, width, height)]
+    labels = [_styled_caption(design, 'name', 'friendName', name, '#EDE6D9', clan=clan)]
+    caption = 'offline' if state == 'offline' else 'online'
+    status_color = design.get('stateColor', '#E16D5D' if state == 'offline' else '#9CC280')
+    images.append(_styled_caption_image(design, 'status', 'friendStatus', caption, status_color))
+    if 'action' in design:
+        images.append(_styled_caption_image(design, 'message', 'whisper', 'ready', '#F1EADB', 'center'))
+        labels.append(_styled_caption(design, 'hotkey', 'whisperHotkey', shortcut, '#AFA795', 'center'))
+    return dict(width=width, height=height, images=images, labels=labels)
+
+
+def _classic_banner_sample(online, name, clan, shortcut):
+    width, height = (412 if online else 256), _PLATE_HEIGHT
+    images = [
+        _image_layer(_PLATE_TEXTURE_ROOT + 'plate.png', 0, 0, width, height),
+        _image_layer(_PLATE_TEXTURE_ROOT + ('profile-online.png' if online else 'profile-offline.png'),
+                     14, 18, 48, 48),
+        _image_layer(_status_texture(online), 76, 52, 160, 22),
+    ]
+    labels = [_caption('friendName', name, (76, 12, 160, 26), '#EEEDE9', 18, clan=clan)]
+    if online:
+        images.append(_image_layer(_whisper_texture('ready'), 256, 0, 156, height))
+        if shortcut:
+            images.append(_image_layer(_PLATE_TEXTURE_ROOT + 'shortcut-keycap.png', 309, 49, 74, 22))
+            labels.append(_caption('whisperHotkey', shortcut, (309, 49, 74, 22), '#F1EADB', 14, 'center'))
+    return dict(width=width, height=height, images=images, labels=labels)
+
+
+def _preview_identity():
+    name = getPlayerName()
+    if isinstance(name, (str, type(u''))) and name:
+        db_id = getPlayerDatabaseID()
+        user = _presence.users_storage.getUser(db_id) if db_id else None
+        return name, _clan_tag(user)
+    return 'SteelFox', 'WOLF'
+
+
+def _banner_previews(style, design, shortcut):
+    name, clan = _preview_identity()
+    clan = '[%s]' % clan if clan else ''
+    if style == _DEFAULT_BANNER_STYLE:
+        return [_classic_banner_sample(online, name, clan, shortcut) for online in (True, False)]
+    return [_styled_banner_sample(style, state, design[state], name, clan, shortcut)
+            for state in ('online', 'offline')]
+
+
 def _load_settings():
-    global _enabled, _welcome_read
+    global _enabled, _welcome_read, _banner_style
     _enabled = True
     _welcome_read = False
+    _banner_style = _DEFAULT_BANNER_STYLE
     shortcut = _DEFAULT_WHISPER_HOTKEY
     try:
         with open(_CONFIG_PATH, 'rb') as settings_file:
@@ -275,6 +421,9 @@ def _load_settings():
             shortcut = settings.get('whisper_hotkey', shortcut)
             _enabled = settings.get('enabled', True) is not False
             _welcome_read = settings.get('welcome_read', False) is True
+            style = settings.get('banner_style')
+            if isinstance(style, (str, type(u''))) and style in _banner_styles()[0]:
+                _banner_style = style
     except IOError:
         pass
     except (ValueError, AttributeError):
@@ -311,10 +460,6 @@ def _set_whisper_hotkey(shortcut):
     _whisper_hotkey, _whisper_hotkey_label = binding, label
     _whisper_hotkey_down = False
     return True
-
-
-def _save_settings(shortcut, enabled):
-    _save_config({'whisper_hotkey': shortcut, 'enabled': enabled})
 
 
 def _save_config(updates):
@@ -434,12 +579,14 @@ class ModsSettings(object):
         self.welcome_available = welcome_available
         self.shortcut = self.saved_shortcut = _whisper_hotkey_label
         self.enabled = self.saved_enabled = _enabled
+        self.style = self.saved_style = _banner_style
         self.capturing = False
         self.error = False
 
     @property
     def dirty(self):
-        return self.shortcut != self.saved_shortcut or self.enabled != self.saved_enabled
+        return (self.shortcut != self.saved_shortcut or self.enabled != self.saved_enabled
+                or self.style != self.saved_style)
 
     def stage(self, shortcut):
         try:
@@ -452,12 +599,13 @@ class ModsSettings(object):
         return True
 
     def apply(self):
-        self.capturing = False
+        global _banner_style
+        self._set_capturing(False)
         if not self.dirty:
             self.sync_ui()
             return True
         try:
-            _save_settings(self.shortcut, self.enabled)
+            _save_config({'whisper_hotkey': self.shortcut, 'enabled': self.enabled, 'banner_style': self.style})
         except (IOError, OSError):
             self.error = 'save'
             _log('could not save mod settings')
@@ -466,17 +614,29 @@ class ModsSettings(object):
             return False
         _set_whisper_hotkey(self.shortcut)
         _set_enabled(self.enabled)
+        _banner_style = self.saved_style = self.style
         self.saved_shortcut, self.saved_enabled = self.shortcut, self.enabled
         self.error = False
         self.sync_ui()
         return True
 
     def close(self):
-        self.capturing = False
+        self._set_capturing(False)
         _on_settings_closed()
+
+    def _set_capturing(self, active):
+        global _settings_capture
+        self.capturing = active
+        if active:
+            _settings_capture = self
+        elif _settings_capture is self:
+            _settings_capture = None
 
     def sync_ui(self):
         strings = _whisper_strings()
+        styles, banner_labels, preview_labels = _banner_styles()
+        banner_strings = _localized_strings(banner_labels)
+        online_label, offline_label = _status_labels()
         caption = '...' if self.capturing else (self.shortcut or strings['settings_disabled'])
         if self.capturing and self.error == 'invalid':
             caption = strings['settings_invalid']
@@ -487,39 +647,108 @@ class ModsSettings(object):
             'enabledLabel': strings['settings_enabled'], 'enabled': self.enabled,
             'onlinePreviewLabel': strings['settings_online_preview'],
             'offlinePreviewLabel': strings['settings_offline_preview'], 'settingsLink': _MODS_SETTINGS_LINK,
+            'bannerStyleLabel': banner_strings[0], 'bannerStyleLabels': banner_strings[1:],
+            'bannerStyle': list(styles).index(self.style),
+            'bannerPreviewLabel': _localized_strings(preview_labels),
+            'bannerOnlineLabel': online_label, 'bannerOfflineLabel': offline_label,
+            'bannerPreviews': _banner_previews(self.style, styles[self.style], self.shortcut),
             'capturing': self.capturing, 'dirty': self.dirty})
 
     def on_change(self, value):
+        previous_selection = self.style, self.shortcut
         action = value.get('action')
         if action == 'enabled' and isinstance(value.get('value'), bool):
             self.enabled = value['value']
+        elif action == 'banner_style':
+            index = value.get('index')
+            styles = _banner_styles()[0]
+            if type(index) in (int, float) and index in range(len(styles)):
+                self.style = list(styles)[int(index)]
         elif action == 'preview_banner' and isinstance(value.get('online'), bool):
-            _show_preview(value['online'])
+            _show_preview(value['online'], self.style, self.shortcut)
         elif action == 'capture':
-            self.capturing = True
+            self._set_capturing(True)
             self.error = False
         elif action == 'cancel_capture':
-            self.capturing = False
+            self._set_capturing(False)
         elif action == 'key' and self.capturing:
             self._capture_key(getBigworldKey(value.get('code')))
+        if _preview_popup is not None and previous_selection != (self.style, self.shortcut):
+            _show_preview(_preview_popup.online, self.style, self.shortcut)
         self.sync_ui()
 
-    def _capture_key(self, key):
+    def capture_native_key(self, event):
+        previous = self.shortcut
+        self._capture_key(event.key, (event.isCtrlDown(), event.isAltDown(), event.isShiftDown()))
+        if _preview_popup is not None and previous != self.shortcut:
+            _show_preview(_preview_popup.online, self.style, self.shortcut)
+        self.sync_ui()
+
+    def _capture_key(self, key, pressed_modifiers=None):
+        if key == Keys.KEY_NONE:
+            return
         if key == Keys.KEY_ESCAPE:
-            self.capturing = False
+            self._set_capturing(False)
         elif key in (Keys.KEY_BACKSPACE, Keys.KEY_DELETE):
             self.stage('')
-            self.capturing = False
+            self._set_capturing(False)
         elif not any(key in keys for keys in _MODIFIER_KEYS.values()):
             names = [name[4:] for name in dir(Keys) if name.startswith('KEY_') and getattr(Keys, name) == key]
-            modifiers = [name for name in ('CTRL', 'ALT', 'SHIFT')
-                         if any(BigWorld.isKeyDown(code) for code in _MODIFIER_KEYS[name])]
+            modifier_order = ('CTRL', 'ALT', 'SHIFT')
+            if pressed_modifiers is not None:
+                modifiers = [name for name, pressed in zip(modifier_order, pressed_modifiers) if pressed]
+            else:
+                modifiers = [name for name in modifier_order
+                             if any(BigWorld.isKeyDown(code) for code in _MODIFIER_KEYS[name])]
             if names and self.stage('+'.join(modifiers + [min(names, key=len)])):
-                self.capturing = False
+                self._set_capturing(False)
+
+
+class _BannerText(object):
+    def __init__(self, label, scale):
+        self.box = label
+        self.component = GUI.Text(b'')
+        NotificationPlate._set_pixel_layout(self.component)
+        if label.get('bannerFont'):
+            self.component.font = 'tankmate_banner_bold.font' if label['bold'] else 'tankmate_banner.font'
+        else:
+            self.component.font = 'default_medium.font' if label['size'] >= 16 else 'default_small.font'
+        self.component.explicitSize = True
+        self.width = label['width'] * scale
+        self.height = label['height'] * scale
+        self.font_height = min(self.height, label['size'] * scale)
+        self.x, self.y = label['x'] * scale, label['y'] * scale
+        self.set_text(label['text'])
+
+    def set_text(self, text):
+        text = text if isinstance(text, bytes) else text.encode('utf-8')
+        component = self.component
+        width, height = component.stringDimensions(text)
+        width *= self.box.get('aspect', 1.0)
+        factor = min(self.width / max(1.0, width), self.font_height / max(1.0, height))
+        self.text_width, self.text_height = round(width * factor), round(height * factor)
+        component.text = text
+        component.size = (max(1, self.text_width), max(1, self.text_height))
+        self.set_color(self.box['color'])
+
+    def set_color(self, rgb):
+        self.component.colour = _rgba(rgb)
+
+    def place(self, x, y):
+        offset = (self.width - self.text_width) / 2.0 if self.box['align'] == 'center' else 0
+        self.component.position = (round(x + self.x + offset),
+                                   round(y + self.y + max(0, self.height - self.text_height) / 2.0), 0.1)
+
+
+def _rgba(rgb):
+    return rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255, 255
 
 
 class NotificationPlate(object):
-    def __init__(self, name, online, shown_at, whisper_to=None, clan_tag='', preview=False):
+    def __init__(self, name, online, shown_at, whisper_to=None, clan_tag='', preview=False, style=None,
+                 shortcut=None):
+        style = style or _banner_style
+        self.online = online
         screen_width, screen_height = GUI.screenResolution()
         self.scale = max(0.75, min(screen_height / 1080.0, 1.75))
         self.frame_time = shown_at
@@ -527,7 +756,27 @@ class NotificationPlate(object):
         self.expires_at = shown_at + _SHOW_DURATION
         self.sound = None
         self.paused_at = None
+        self.whisper_action = WhisperButton(whisper_to) if whisper_to is not None else None
+        self.whisper_bounds = None
+        self.whisper = None
+        self.shortcut = _whisper_hotkey_label if shortcut is None else shortcut
+        self.styled = style != _DEFAULT_BANNER_STYLE
+        show_action = self.whisper_action is not None or (preview and online)
+        if self.styled:
+            state = ('online' if show_action else 'passive') if online else 'offline'
+            design = _banner_styles()[0][style][state]
+            width, height = design['size']
+            # Keep wide variants clear of the center of the play area.
+            max_width = min(400 * self.scale, screen_width * 0.22)
+            self.scale = min(self.scale, max_width / width, (screen_height / 8.0 - 2) / height)
+            self._build_styled(style, state, design, name, clan_tag)
+        else:
+            self._build_classic(name, online, clan_tag, show_action)
+        if self.width >= screen_width / 2.0 or self.height >= screen_height / 8.0:
+            raise ValueError('Notification plate exceeds the viewport limits')
 
+    def _build_classic(self, name, online, clan_tag, show_action):
+        self.whisper_slant = _CLASSIC_ACTION_INSETS
         self.name = GUI.Text(name)
         self._set_pixel_layout(self.name)
         self.name.font = 'default_medium.font'
@@ -542,7 +791,9 @@ class NotificationPlate(object):
             self.clan_offset = name_width + round(8.0 * self.scale)
             clan_width, self.clan_height = self.clan.stringDimensions('[' + clan_tag + ']')
             name_width = self.clan_offset + clan_width
-        self.profile = GUI.Simple(_PLATE_TEXTURE_ROOT + ('profile-online.png' if online else 'profile-offline.png'))
+        self.text_inset = 76.0 * self.scale
+        profile_texture = 'profile-online.png' if online else 'profile-offline.png'
+        self.profile = GUI.Simple(_PLATE_TEXTURE_ROOT + profile_texture)
         self._set_pixel_layout(self.profile)
         self.profile.materialFX = GUI.Simple.eMaterialFX.BLEND
         self.profile.size = (round(48.0 * self.scale), round(48.0 * self.scale))
@@ -559,52 +810,36 @@ class NotificationPlate(object):
         self.status.size = (status_width, status_height)
         self.line_gap = round(14.0 * self.scale)
         self.text_height = self.name_height + self.line_gap + status_height
-        self.whisper = None
         self.whisper_hint = None
         self.keycap = None
-        self.whisper_action = None
-        self.whisper_bounds = None
         self.whisper_width = self.whisper_height = 0
-        if whisper_to is not None or (preview and online):
-            if whisper_to is not None:
-                self.whisper_action = WhisperButton(whisper_to)
+        if show_action:
             self.whisper = GUI.Simple(_whisper_texture('ready'))
             self._set_pixel_layout(self.whisper)
             self.whisper.materialFX = GUI.Simple.eMaterialFX.BLEND
             self.whisper_width = round(_WHISPER_WIDTH * self.scale)
-            self.whisper_hint = GUI.Text(_whisper_hotkey_label)
+            self.whisper_hint = GUI.Text(self.shortcut)
             self._set_pixel_layout(self.whisper_hint)
             self.whisper_hint.font = 'default_small.font'
             self.whisper_hint.colour = (241, 234, 219, 255)
-            self.hint_width, self.hint_height = self.whisper_hint.stringDimensions(_whisper_hotkey_label)
+            self.hint_width, self.hint_height = self.whisper_hint.stringDimensions(self.shortcut)
             self.keycap = GUI.Simple(_PLATE_TEXTURE_ROOT + 'shortcut-keycap.png')
             self._set_pixel_layout(self.keycap)
             self.keycap.materialFX = GUI.Simple.eMaterialFX.BLEND
             self.keycap_width = max(round(78.0 * self.scale), self.hint_width + round(16.0 * self.scale))
             self.keycap_height = self.hint_height + round(8.0 * self.scale)
             self.keycap.size = (self.keycap_width, self.keycap_height)
-            self.keycap.visible = self.whisper_hint.visible = bool(_whisper_hotkey_label)
+            self.keycap.visible = self.whisper_hint.visible = bool(self.shortcut)
             self.whisper_width = max(self.whisper_width, self.keycap_width + round(36.0 * self.scale))
         self.height = max(_PLATE_HEIGHT * self.scale, self.text_height + 20.0 * self.scale)
         if self.whisper is not None:
             self.height = max(self.height, self.keycap_height + 48.0 * self.scale)
             self.whisper_height = self.height
             self.whisper.size = (self.whisper_width, self.whisper_height)
-        text_padding = (_TEXT_INSET + _TEXT_RIGHT_PADDING) * self.scale
+        text_padding = self.text_inset + _TEXT_RIGHT_PADDING * self.scale
         content_width = max(name_width, status_width)
-        self.width = max(_PLATE_WIDTH * self.scale, content_width + text_padding)
-        if self.whisper is not None:
-            self.width = content_width + text_padding + self.whisper_width
-        if self.width >= screen_width / 2.0 or self.height >= screen_height / 8.0:
-            raise ValueError('Notification plate exceeds the viewport limits')
-
-        self.backdrop = GUI.Simple(_PLATE_TEXTURE_ROOT + 'plate.png')
-        self._set_pixel_layout(self.backdrop)
-        self.backdrop.materialFX = GUI.Simple.eMaterialFX.BLEND
-        self.backdrop.size = (self.width, self.height)
-        if (abs(self.backdrop.width - self.width) > 1.0
-                or abs(self.backdrop.height - self.height) > 1.0):
-            raise ValueError('The game did not apply the notification plate dimensions')
+        self.width = max(_PLATE_WIDTH * self.scale, content_width + text_padding) + self.whisper_width
+        self._make_backdrop(_PLATE_TEXTURE_ROOT + 'plate.png')
         self.backdrop.addChild(self.name, 'friendName')
         self.backdrop.addChild(self.status, 'friendStatus')
         self.backdrop.addChild(self.profile, 'profile')
@@ -615,6 +850,67 @@ class NotificationPlate(object):
             self.backdrop.addChild(self.whisper, 'whisper')
             self.backdrop.addChild(self.keycap, 'shortcutKeycap')
             self.backdrop.addChild(self.whisper_hint, 'whisperHotkey')
+
+    def _build_styled(self, style, state, design, name, clan_tag):
+        sample = _styled_banner_sample(style, state, design, name, '[%s]' % clan_tag if clan_tag else '',
+                                       self.shortcut)
+        self.width = sample['width'] * self.scale
+        self.height = sample['height'] * self.scale
+        self._make_backdrop(sample['images'][0]['path'])
+        self.backdrop.filterType = GUI.Simple.eFilterType.LINEAR
+        self.captions = {}
+        self.styled_layers = {}
+        self.action_rect = design.get('action')
+        self.styled_design = design
+        self.button_state = None
+        self.whisper_slant = (0.0, 0.0, 0.0, 0.0)
+        if self.action_rect is not None:
+            self.whisper_slant = tuple(float(value) / self.action_rect[2]
+                                       for value in design.get('actionSlant', self.whisper_slant))
+        for layer in sample['images'][1:]:
+            component = GUI.Simple(layer['path'])
+            self._set_pixel_layout(component)
+            component.materialFX = GUI.Simple.eMaterialFX.BLEND
+            component.filterType = GUI.Simple.eFilterType.LINEAR
+            self._place_styled_layer(component, layer)
+        for label in sample['labels']:
+            role = label['role']
+            caption = _BannerText(label, self.scale)
+            self.captions[role] = caption
+            self.backdrop.addChild(caption.component, role)
+            if label['clan']:
+                clan_label = dict(label, text=label['clan'], size=label['clanSize'],
+                                  color=0xA29B8C, align='left', bold=label['clanBold'])
+                clan = _BannerText(clan_label, self.scale)
+                clan.width *= 0.42
+                clan.set_text(label['clan'])
+                gap = 6 * self.scale
+                caption.width -= clan.text_width + gap
+                caption.set_text(label['text'])
+                clan.x += caption.text_width + gap
+                self.captions['clanTag'] = clan
+                self.backdrop.addChild(clan.component, 'clanTag')
+        if self.action_rect is not None:
+            self.whisper = self.styled_layers['whisper'][0]
+            self.captions['whisperHotkey'].component.visible = bool(self.shortcut)
+
+    def _place_styled_layer(self, component, layer):
+        role = layer['role']
+        is_new = role not in self.styled_layers
+        if not is_new:
+            component.textureName = layer['path']
+        component.size = (layer['width'] * self.scale, layer['height'] * self.scale)
+        self.styled_layers[role] = (component, layer['x'] * self.scale, layer['y'] * self.scale)
+        if is_new:
+            self.backdrop.addChild(component, role)
+
+    def _make_backdrop(self, texture):
+        self.backdrop = GUI.Simple(texture)
+        self._set_pixel_layout(self.backdrop)
+        self.backdrop.materialFX = GUI.Simple.eMaterialFX.BLEND
+        self.backdrop.size = (self.width, self.height)
+        if abs(self.backdrop.width - self.width) > 1.0 or abs(self.backdrop.height - self.height) > 1.0:
+            raise ValueError('The game did not apply the notification plate dimensions')
 
     @staticmethod
     def _set_pixel_layout(component):
@@ -631,7 +927,16 @@ class NotificationPlate(object):
         y = (1.0 - position[1]) * screen_height / 2.0 + stack_offset
         y = round(max(0.0, min(y, screen_height - self.height)))
         self.backdrop.position = (x, y, 0.3)
-        text_x = x + round(_TEXT_INSET * self.scale)
+        if self.styled:
+            for component, left, top in self.styled_layers.values():
+                component.position = (round(x + left), round(y + top), 0.1)
+            for caption in self.captions.values():
+                caption.place(x, y)
+            if self.action_rect is not None and self.whisper_action is not None:
+                left, top, width, height = (value * self.scale for value in self.action_rect)
+                self.whisper_bounds = (x + left, y + top, x + left + width, y + top + height)
+            return
+        text_x = x + round(self.text_inset)
         text_y = y + round((self.height - self.text_height) / 2.0)
         self.name.position = (text_x, text_y, 0.1)
         if self.clan is not None:
@@ -639,7 +944,8 @@ class NotificationPlate(object):
                                   text_y + round((self.name_height - self.clan_height) / 2.0), 0.1)
         self.status.position = (text_x, text_y + self.name_height + self.line_gap, 0.1)
         self.rule.position = (text_x, text_y + self.name_height + round(7.0 * self.scale), 0.1)
-        self.profile.position = (x + round(14.0 * self.scale), y + round((self.height - self.profile.size[1]) / 2.0), 0.1)
+        self.profile.position = (x + round(14.0 * self.scale),
+                                 y + round((self.height - self.profile.size[1]) / 2.0), 0.1)
         if self.whisper is not None:
             button_x = x + self.width - self.whisper_width
             button_y = y
@@ -655,14 +961,31 @@ class NotificationPlate(object):
     def show(self):
         GUI.addRoot(self.backdrop)
 
+    def _update_action(self, hovered):
+        state = self.whisper_action.state
+        show_hint = bool(_whisper_hotkey_label) and state == 'ready'
+        if not self.styled:
+            self.whisper.textureName = _whisper_texture(state, hovered)
+            self.keycap.visible = self.whisper_hint.visible = show_hint
+            return
+        presentation = (state, hovered, _whisper_hotkey_label)
+        if self.button_state == presentation:
+            return
+        self.button_state = presentation
+        layer = _styled_caption_image(self.styled_design, 'message', 'whisper', state, '#F1EADB', 'center',
+                                      hovered and state == 'ready')
+        self._place_styled_layer(self.whisper, layer)
+        hint = self.captions['whisperHotkey']
+        caption = _whisper_hotkey_label
+        hint.set_text(caption.upper() if self.styled_design.get('hotkeyCaps') else caption)
+        hint.component.visible = show_hint
+
     def update_position(self, position, now, stack_offset):
         frame_delta = max(0.0, now - self.frame_time)
         self.frame_time = now
         if self.whisper_action is not None:
             hovered = _whisper_under_cursor() is self
-            self.whisper.textureName = _whisper_texture(self.whisper_action.state, hovered)
-            self.whisper_hint.visible = bool(_whisper_hotkey_label) and self.whisper_action.state == 'ready'
-            self.keycap.visible = self.whisper_hint.visible
+            self._update_action(hovered)
             if hovered:
                 self.expires_at += frame_delta
         self.entry_elapsed = min(_ENTER_DURATION,
@@ -723,14 +1046,33 @@ def _whisper_under_cursor():
         if popup.whisper_action.state != 'ready':
             continue
         left, top, right, bottom = popup.whisper_bounds
-        slant = _ACTION_SLANT / _WHISPER_WIDTH * (right - left) * (bottom - y) / (bottom - top)
-        if left + slant <= x <= right and top <= y <= bottom:
+        if y < top or y > bottom or bottom <= top:
+            continue
+        progress = (y - top) / (bottom - top)
+        lt, lb, rt, rb = getattr(popup, 'whisper_slant', _CLASSIC_ACTION_INSETS)
+        width = right - left
+        left_edge = left + (lt + (lb - lt) * progress) * width
+        right_edge = right - (rt + (rb - rt) * progress) * width
+        if left_edge <= x <= right_edge:
             return popup
     return None
 
 
 def _handle_key_event(event):
     global _pressed_whisper, _whisper_hotkey_down
+    key = event.key
+    if key in _settings_capture_keys:
+        if not event.isKeyDown():
+            _settings_capture_keys.discard(key)
+            return True
+        if event.isRepeatedEvent():
+            return True
+        _settings_capture_keys.discard(key)
+    if _settings_capture is not None and not event.isMouseButton() and event.isKeyDown():
+        # Consume captured input before the stock Settings controls receive it.
+        _settings_capture_keys.add(key)
+        _settings_capture.capture_native_key(event)
+        return True
     if _settings_open or not _enabled:
         return _original_handle_key_event(event)
     if _whisper_hotkey is not None and event.key == _whisper_hotkey[0]:
@@ -929,17 +1271,14 @@ def _clan_tag(user):
     return (getattr(user.getClanInfo(), 'abbrev', '') or '') if user is not None else ''
 
 
-def _show_preview(online):
+def _show_preview(online, style, shortcut):
     global _preview_popup
     if not _settings_open or not BigWorld.isWindowVisible():
         return
-    name = getPlayerName()
-    if not name:
-        return
-    db_id = getPlayerDatabaseID()
-    user = _presence.users_storage.getUser(db_id) if db_id else None
+    name, clan = _preview_identity()
     _hide_preview()
-    popup = NotificationPlate(name, online, BigWorld.time(), clan_tag=_clan_tag(user), preview=True)
+    popup = NotificationPlate(name, online, BigWorld.time(), clan_tag=clan, preview=True, style=style,
+                              shortcut=shortcut)
     popup.move(_HANGAR_POSITION, 0.0)
     popup.show()
     _preview_popup = popup
