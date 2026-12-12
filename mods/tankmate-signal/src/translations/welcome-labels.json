@@ -11,7 +11,8 @@
     "settings": "Nastavení → {mods} →\nTankmate Signal",
     "got_it": "Rozumím",
     "message_mouse": "Na upozornění klikněte na „{button}“.",
-    "message": "Na upozornění klikněte na „{button}“ nebo stiskněte {hotkey}."
+    "message": "Na upozornění klikněte na „{button}“ nebo stiskněte {hotkey}.",
+    "preview": "Velikost oznámení lze změnit. „{button}“ simuluje odeslání zprávy."
   },
   "da": {
     "intro": "Se, hvornår dine venner er klar til at spille.",
@@ -25,7 +26,8 @@
     "settings": "Indstillinger → {mods} →\nTankmate Signal",
     "got_it": "Forstået",
     "message_mouse": "Klik på ”{button}” i en onlinebesked.",
-    "message": "Klik på ”{button}” i en onlinebesked, eller tryk på {hotkey}."
+    "message": "Klik på ”{button}” i en onlinebesked, eller tryk på {hotkey}.",
+    "preview": "Bannerets størrelse kan ændres. ”{button}” simulerer afsendelse af en besked."
   },
   "de": {
     "intro": "Sieh, wann deine Freunde zum Spielen bereit sind.",
@@ -39,7 +41,8 @@
     "settings": "Einstellungen → {mods} →\nTankmate Signal",
     "got_it": "Verstanden",
     "message_mouse": "Klicke in einer Online-Meldung auf „{button}“.",
-    "message": "Klicke auf „{button}“ oder drücke {hotkey}, wenn ein Freund online kommt."
+    "message": "Klicke auf „{button}“ oder drücke {hotkey}, wenn ein Freund online kommt.",
+    "preview": "Die Bannergröße lässt sich ändern. „{button}“ simuliert das Senden einer Nachricht."
   },
   "en": {
     "intro": "Know when your friends are ready to play.",
@@ -53,7 +56,8 @@
     "settings": "Settings → {mods} →\nTankmate Signal",
     "got_it": "Got it",
     "message_mouse": "Click {button} on an online alert.",
-    "message": "Click {button} or press {hotkey} on an online alert."
+    "message": "Click {button} or press {hotkey} on an online alert.",
+    "preview": "You can change the banner size. “{button}” simulates sending a message."
   },
   "es": {
     "intro": "Descubre cuándo tus amigos están listos para jugar.",
@@ -67,7 +71,8 @@
     "settings": "Configuración → {mods} →\nTankmate Signal",
     "got_it": "Entendido",
     "message_mouse": "Pulsa «{button}» en un aviso de conexión.",
-    "message": "Pulsa «{button}» o {hotkey} en un aviso de conexión."
+    "message": "Pulsa «{button}» o {hotkey} en un aviso de conexión.",
+    "preview": "Puedes cambiar el tamaño del aviso. «{button}» simula el envío de un mensaje."
   },
   "et": {
     "intro": "Vaata, millal sõbrad on valmis mängima.",
@@ -81,7 +86,8 @@
     "settings": "Seaded → {mods} →\nTankmate Signal",
     "got_it": "Sain aru",
     "message_mouse": "Klõpsa sisselogimisteavitusel nuppu „{button}”.",
-    "message": "Klõpsa „{button}” või vajuta {hotkey}, kui sõber sisse logib."
+    "message": "Klõpsa „{button}” või vajuta {hotkey}, kui sõber sisse logib.",
+    "preview": "Teate suurust saab muuta. „{button}“ simuleerib sõnumi saatmist."
   },
   "fi": {
     "intro": "Näe, milloin kaverisi ovat valmiita pelaamaan.",
@@ -95,7 +101,8 @@
     "settings": "Asetukset → {mods} →\nTankmate Signal",
     "got_it": "Selvä",
     "message_mouse": "Napsauta liittymisilmoituksen painiketta ”{button}”.",
-    "message": "Napsauta ”{button}” tai paina {hotkey}, kun kaveri liittyy peliin."
+    "message": "Napsauta ”{button}” tai paina {hotkey}, kun kaveri liittyy peliin.",
+    "preview": "Voit muuttaa ilmoituksen kokoa. ”{button}” simuloi viestin lähettämistä."
   },
   "fr": {
     "intro": "Voyez quand vos amis sont prêts à jouer.",
@@ -109,7 +116,8 @@
     "settings": "Paramètres → {mods} →\nTankmate Signal",
     "got_it": "Compris",
     "message_mouse": "Cliquez sur « {button} » dans une alerte de connexion.",
-    "message": "Cliquez sur « {button} » ou appuyez sur {hotkey} dans une alerte de connexion."
+    "message": "Cliquez sur « {button} » ou appuyez sur {hotkey} dans une alerte de connexion.",
+    "preview": "Vous pouvez modifier la taille de l’alerte. « {button} » simule l’envoi d’un message."
   },
   "hu": {
     "intro": "Tudd meg, mikor állnak készen a barátaid a játékra.",
@@ -123,7 +131,8 @@
     "settings": "Beállítások → {mods} →\nTankmate Signal",
     "got_it": "Értem",
     "message_mouse": "Kattints a(z) „{button}” gombra az értesítésben.",
-    "message": "Ha egy barátod belép, kattints a(z) „{button}” gombra, vagy nyomd meg: {hotkey}."
+    "message": "Ha egy barátod belép, kattints a(z) „{button}” gombra, vagy nyomd meg: {hotkey}.",
+    "preview": "Az értesítés mérete módosítható. A(z) „{button}” az üzenetküldést szimulálja."
   },
   "it": {
     "intro": "Scopri quando i tuoi amici sono pronti a giocare.",
@@ -137,7 +146,8 @@
     "settings": "Impostazioni → {mods} →\nTankmate Signal",
     "got_it": "Ho capito",
     "message_mouse": "Fai clic su «{button}» in un avviso di connessione.",
-    "message": "Fai clic su «{button}» o premi {hotkey} in un avviso di connessione."
+    "message": "Fai clic su «{button}» o premi {hotkey} in un avviso di connessione.",
+    "preview": "Puoi cambiare la dimensione del banner. «{button}» simula l’invio di un messaggio."
   },
   "ja": {
     "intro": "フレンドと遊べるタイミングがわかります。",
@@ -151,7 +161,8 @@
     "settings": "設定 → {mods} →\nTankmate Signal",
     "got_it": "了解",
     "message_mouse": "オンライン通知の「{button}」をクリックします。",
-    "message": "オンライン通知の「{button}」をクリックするか、{hotkey}を押します。"
+    "message": "オンライン通知の「{button}」をクリックするか、{hotkey}を押します。",
+    "preview": "バナーのサイズを変更できます。 「{button}」でメッセージの送信を試せます。"
   },
   "ko": {
     "intro": "친구가 함께 플레이할 수 있는 때를 확인하세요.",
@@ -165,7 +176,8 @@
     "settings": "설정 → {mods} →\nTankmate Signal",
     "got_it": "확인",
     "message_mouse": "접속 알림의 ‘{button}’을 클릭하세요.",
-    "message": "접속 알림에서 ‘{button}’을 클릭하거나 {hotkey} 키를 누르세요."
+    "message": "접속 알림에서 ‘{button}’을 클릭하거나 {hotkey} 키를 누르세요.",
+    "preview": "배너 크기를 변경할 수 있습니다. ‘{button}’에서 메시지 전송을 체험할 수 있습니다."
   },
   "lt": {
     "intro": "Sužinokite, kada draugai pasiruošę žaisti.",
@@ -179,7 +191,8 @@
     "settings": "Nustatymai → {mods} →\nTankmate Signal",
     "got_it": "Supratau",
     "message_mouse": "Prisijungimo pranešime spustelėkite „{button}“.",
-    "message": "Prisijungimo pranešime spustelėkite „{button}“ arba paspauskite {hotkey}."
+    "message": "Prisijungimo pranešime spustelėkite „{button}“ arba paspauskite {hotkey}.",
+    "preview": "Pranešimo dydį galima keisti. „{button}“ imituoja žinutės siuntimą."
   },
   "nl": {
     "intro": "Zie wanneer je vrienden klaar zijn om te spelen.",
@@ -193,7 +206,8 @@
     "settings": "Instellingen → {mods} →\nTankmate Signal",
     "got_it": "Begrepen",
     "message_mouse": "Klik op ‘{button}’ in een onlinemelding.",
-    "message": "Klik op ‘{button}’ of druk op {hotkey} in een onlinemelding."
+    "message": "Klik op ‘{button}’ of druk op {hotkey} in een onlinemelding.",
+    "preview": "Je kunt het bannerformaat aanpassen. ‘{button}’ simuleert het versturen van een bericht."
   },
   "pl": {
     "intro": "Sprawdź, kiedy znajomi są gotowi do gry.",
@@ -207,7 +221,8 @@
     "settings": "Ustawienia → {mods} →\nTankmate Signal",
     "got_it": "Rozumiem",
     "message_mouse": "Kliknij „{button}” w powiadomieniu o zalogowaniu.",
-    "message": "Kliknij „{button}” lub naciśnij {hotkey}, gdy znajomy się zaloguje."
+    "message": "Kliknij „{button}” lub naciśnij {hotkey}, gdy znajomy się zaloguje.",
+    "preview": "Możesz zmienić rozmiar banera. „{button}” symuluje wysłanie wiadomości."
   },
   "pt": {
     "intro": "Saiba quando seus amigos estão prontos para jogar.",
@@ -221,7 +236,8 @@
     "settings": "Configurações → {mods} →\nTankmate Signal",
     "got_it": "Entendi",
     "message_mouse": "Clique em “{button}” no aviso de que um amigo entrou.",
-    "message": "Clique em “{button}” ou pressione {hotkey} quando um amigo entrar."
+    "message": "Clique em “{button}” ou pressione {hotkey} quando um amigo entrar.",
+    "preview": "Você pode alterar o tamanho do banner. «{button}» simula o envio de uma mensagem."
   },
   "ro": {
     "intro": "Află când prietenii tăi sunt gata de joc.",
@@ -235,7 +251,8 @@
     "settings": "Setări → {mods} →\nTankmate Signal",
     "got_it": "Am înțeles",
     "message_mouse": "Apasă „{button}” în alerta de conectare.",
-    "message": "Apasă „{button}” sau {hotkey} în alerta de conectare."
+    "message": "Apasă „{button}” sau {hotkey} în alerta de conectare.",
+    "preview": "Poți schimba dimensiunea notificării. „{button}” simulează trimiterea unui mesaj."
   },
   "ru": {
     "intro": "Узнайте, когда друзья готовы играть.",
@@ -249,7 +266,8 @@
     "settings": "Настройки → {mods} →\nTankmate Signal",
     "got_it": "Понятно",
     "message_mouse": "Нажмите «{button}» в уведомлении о входе.",
-    "message": "Нажмите «{button}» или {hotkey} в уведомлении о входе."
+    "message": "Нажмите «{button}» или {hotkey} в уведомлении о входе.",
+    "preview": "Размер баннера можно изменить. «{button}» имитирует отправку сообщения."
   },
   "sv": {
     "intro": "Se när dina vänner är redo att spela.",
@@ -263,7 +281,8 @@
     "settings": "Inställningar → {mods} →\nTankmate Signal",
     "got_it": "Jag förstår",
     "message_mouse": "Klicka på ”{button}” i en onlineavisering.",
-    "message": "Klicka på ”{button}” eller tryck på {hotkey} i en onlineavisering."
+    "message": "Klicka på ”{button}” eller tryck på {hotkey} i en onlineavisering.",
+    "preview": "Du kan ändra bannerstorleken. ”{button}” simulerar att ett meddelande skickas."
   },
   "th": {
     "intro": "ดูว่าเพื่อนของคุณพร้อมเล่นเมื่อไร",
@@ -277,7 +296,8 @@
     "settings": "การตั้งค่า → {mods} →\nTankmate Signal",
     "got_it": "เข้าใจแล้ว",
     "message_mouse": "คลิก “{button}” ในการแจ้งเตือนว่าเพื่อนออนไลน์",
-    "message": "คลิก “{button}” หรือกด {hotkey} เมื่อมีการแจ้งเตือนว่าเพื่อนออนไลน์"
+    "message": "คลิก “{button}” หรือกด {hotkey} เมื่อมีการแจ้งเตือนว่าเพื่อนออนไลน์",
+    "preview": "คุณสามารถเปลี่ยนขนาดแบนเนอร์ได้ “{button}” จำลองการส่งข้อความ"
   },
   "tr": {
     "intro": "Arkadaşlarının ne zaman oynamaya hazır olduğunu gör.",
@@ -291,7 +311,8 @@
     "settings": "Ayarlar → {mods} →\nTankmate Signal",
     "got_it": "Anladım",
     "message_mouse": "Çevrimiçi bildiriminde “{button}” düğmesine tıkla.",
-    "message": "Çevrimiçi bildiriminde “{button}” düğmesine tıkla veya {hotkey} tuşlarına bas."
+    "message": "Çevrimiçi bildiriminde “{button}” düğmesine tıkla veya {hotkey} tuşlarına bas.",
+    "preview": "Bildirim boyutunu değiştirebilirsin. “{button}” mesaj göndermeyi simüle eder."
   },
   "uk": {
     "intro": "Дізнавайтеся, коли друзі готові до гри.",
@@ -305,7 +326,8 @@
     "settings": "Налаштування → {mods} →\nTankmate Signal",
     "got_it": "Зрозуміло",
     "message_mouse": "Натисніть «{button}» у сповіщенні про вхід.",
-    "message": "Натисніть «{button}» або {hotkey} у сповіщенні про вхід."
+    "message": "Натисніть «{button}» або {hotkey} у сповіщенні про вхід.",
+    "preview": "Розмір банера можна змінити. «{button}» імітує надсилання повідомлення."
   },
   "vi": {
     "intro": "Biết khi nào bạn bè sẵn sàng chơi cùng.",
@@ -319,7 +341,8 @@
     "settings": "Cài đặt → {mods} →\nTankmate Signal",
     "got_it": "Đã hiểu",
     "message_mouse": "Nhấp “{button}” trong thông báo bạn bè lên mạng.",
-    "message": "Nhấp “{button}” hoặc nhấn {hotkey} khi có thông báo bạn bè lên mạng."
+    "message": "Nhấp “{button}” hoặc nhấn {hotkey} khi có thông báo bạn bè lên mạng.",
+    "preview": "Bạn có thể đổi kích thước thông báo. “{button}” mô phỏng thao tác gửi tin nhắn."
   },
   "zh-cn": {
     "intro": "了解好友何时有空一起玩。",
@@ -333,7 +356,8 @@
     "settings": "设置 → {mods} →\nTankmate Signal",
     "got_it": "知道了",
     "message_mouse": "点击好友上线通知中的“{button}”。",
-    "message": "点击好友上线通知中的“{button}”，或按 {hotkey}。"
+    "message": "点击好友上线通知中的“{button}”，或按 {hotkey}。",
+    "preview": "您可以调整横幅大小。 “{button}”可模拟发送消息。"
   },
   "zh-tw": {
     "intro": "掌握好友何時有空一起玩。",
@@ -347,6 +371,7 @@
     "settings": "設定 → {mods} →\nTankmate Signal",
     "got_it": "知道了",
     "message_mouse": "點擊好友上線通知中的「{button}」。",
-    "message": "點擊好友上線通知中的「{button}」，或按 {hotkey}。"
+    "message": "點擊好友上線通知中的「{button}」，或按 {hotkey}。",
+    "preview": "您可以調整橫幅大小。 「{button}」可模擬傳送訊息。"
   }
 }

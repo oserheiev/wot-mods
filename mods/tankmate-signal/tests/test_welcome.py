@@ -20,6 +20,7 @@ class WelcomeTests(unittest.TestCase):
             return json.loads((TRANSLATIONS / (name + '-labels.json')).read_text(encoding='utf-8'))
 
         welcome, whisper, status = (catalog(name) for name in ('welcome', 'whisper', 'status'))
+        battle_friends = catalog('battle-friend')
         self.assertEqual(set(welcome), set(status))
         for locale in status:
             with self.subTest(locale=locale):
@@ -29,8 +30,11 @@ class WelcomeTests(unittest.TestCase):
                 self.assertEqual(payload['intro'], welcome[locale]['intro'])
                 self.assertEqual(len(payload['headings']), 3)
                 self.assertTrue(all(payload['headings']))
+                self.assertEqual(payload['headings'][0], battle_friends[locale]['many'])
+                self.assertEqual(payload['friends'], battle_friends[locale]['welcome'])
                 self.assertTrue(all(payload[key].strip() for key in ('intro', 'alerts', 'battle', 'gotIt')))
                 self.assertIn(whisper[locale]['settings_mods'], payload['settings'])
+                self.assertIn(whisper[locale]['settings_online_preview'], payload['preview'])
                 self.assertIn(whisper[locale]['ready'], payload['message'])
                 self.assertIn('Ctrl+T', payload['message'])
                 self.mod._set_whisper_hotkey('')

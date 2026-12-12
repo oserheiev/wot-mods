@@ -215,6 +215,8 @@ function Get-BannerTextPalette($Styles) {
     return $palette
 }
 
+$bannerResultColors = @{ sent = '#33462D'; failed = '#612D2C' }
+
 function Write-WhisperTexture([string] $Text, [string] $State, [string] $Path) {
     $bitmap = [Drawing.Bitmap]::new(312, 168)
     $graphics = [Drawing.Graphics]::FromImage($bitmap)
@@ -225,8 +227,8 @@ function Write-WhisperTexture([string] $Text, [string] $State, [string] $Path) {
     $foreground = '#F1EADB'
     $border = '#C1AA79'
     if ($State.EndsWith('-hover')) { $background = '#99763D'; $border = '#E0C58D' }
-    if ($State -eq 'sent') { $background = '#26372C'; $foreground = '#B4D6AE'; $border = '#54754E' }
-    if ($State -eq 'failed') { $background = '#612D2C'; $foreground = '#FFE4DF'; $border = '#B96B63' }
+    if ($State -eq 'sent') { $background = $bannerResultColors.sent; $foreground = '#F1EADB'; $border = '#54754E' }
+    if ($State -eq 'failed') { $background = $bannerResultColors.failed; $foreground = '#F1EADB'; $border = '#B96B63' }
     if ($State -in @('pending', 'unavailable')) {
         $background = '#282829'; $foreground = '#AAA9A6'; $border = '#545250'
     }
@@ -254,7 +256,7 @@ function Write-WhisperTexture([string] $Text, [string] $State, [string] $Path) {
         if ($graphics.MeasureString($Text, $font).Width -gt 122) { throw "Button label is too wide: '$Text'." }
         $format.Alignment = [Drawing.StringAlignment]::Center
         $format.LineAlignment = [Drawing.StringAlignment]::Center
-        $labelTop = if ($State -eq 'failed') { 27 } else { 8 }
+        $labelTop = if ($State -in 'sent', 'failed') { 27 } else { 8 }
         $graphics.DrawString($Text, $font, $textBrush, [Drawing.RectangleF]::new(27, $labelTop, 124, 30), $format)
         $bitmap.Save($Path, [Drawing.Imaging.ImageFormat]::Png)
     } finally {
@@ -266,6 +268,56 @@ function Write-WhisperTexture([string] $Text, [string] $State, [string] $Path) {
         $borderPen.Dispose()
         $graphics.Dispose()
         $bitmap.Dispose()
+    }
+}
+
+function Write-BannerResultTexture([string] $Source, $Layout, [string] $State, [string] $Path) {
+    $image = [Drawing.Bitmap]::new($Source)
+    $bitmap = $image.Clone()
+    try {
+        $graphics = [Drawing.Graphics]::FromImage($bitmap)
+        $brush = [Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml($bannerResultColors[$State]))
+        try {
+            $graphics.ScaleTransform(2, 2)
+            $graphics.SmoothingMode = [Drawing.Drawing2D.SmoothingMode]::AntiAlias
+            $points = foreach ($point in $Layout.resultFill) {
+                [Drawing.PointF]::new($point[0], $point[1])
+            }
+            $graphics.FillPolygon($brush, [Drawing.PointF[]]$points)
+        } finally {
+            $brush.Dispose()
+            $graphics.Dispose()
+        }
+
+        # Keep the original silhouette where the painted block meets the outside edge.
+        $bounds = [Drawing.Rectangle]::new(0, 0, $image.Width, $image.Height)
+        $format = [Drawing.Imaging.PixelFormat]::Format32bppArgb
+        $sourcePixels = $image.LockBits($bounds, [Drawing.Imaging.ImageLockMode]::ReadOnly, $format)
+        try {
+            $resultPixels = $bitmap.LockBits($bounds, [Drawing.Imaging.ImageLockMode]::ReadWrite, $format)
+            try {
+                $sourceRow = [byte[]]::new($image.Width * 4)
+                $resultRow = [byte[]]::new($image.Width * 4)
+                for ($row = 0; $row -lt $image.Height; $row++) {
+                    $sourcePointer = [IntPtr]::Add($sourcePixels.Scan0, $row * $sourcePixels.Stride)
+                    $resultPointer = [IntPtr]::Add($resultPixels.Scan0, $row * $resultPixels.Stride)
+                    [Runtime.InteropServices.Marshal]::Copy($sourcePointer, $sourceRow, 0, $sourceRow.Length)
+                    [Runtime.InteropServices.Marshal]::Copy($resultPointer, $resultRow, 0, $resultRow.Length)
+                    for ($alpha = 3; $alpha -lt $sourceRow.Length; $alpha += 4) {
+                        $resultRow[$alpha] = $sourceRow[$alpha]
+                    }
+                    [Runtime.InteropServices.Marshal]::Copy($resultRow, 0, $resultPointer, $resultRow.Length)
+                }
+            } finally {
+                $bitmap.UnlockBits($resultPixels)
+            }
+        } finally {
+            $image.UnlockBits($sourcePixels)
+        }
+        $bitmap.Save($Path, [Drawing.Imaging.ImageFormat]::Png)
+    } finally {
+        $bitmap.Dispose()
+        $image.Dispose()
     }
 }
 
@@ -514,7 +566,6 @@ for source_path, bytecode_path, module in (
         "res/system/fonts/tankmate_banner_bold.font" = (Join-Path $PSScriptRoot 'assets/fonts/tankmate_banner_bold.font')
         "$textureRoot/welcome-labels.json" = (Join-Path $translations 'welcome-labels.json')
     }
-    foreach ($name in $statusImages.Keys) { $assets[$name] = $statusImages[$name] }
     $bannerArt = Join-Path $PSScriptRoot 'assets/banners'
     foreach ($style in $bannerStyles.styles) {
         if ($style.id -eq 'classic') { continue }
@@ -522,7 +573,14 @@ for source_path, bytecode_path, module in (
             $filename = "plate-$($style.id)-$state.png"
             $assets["$textureRoot/$filename"] = Join-Path $bannerArt $filename
         }
+        $online = Join-Path $bannerArt "plate-$($style.id)-online.png"
+        foreach ($state in 'sent', 'failed') {
+            $asset = "$textureRoot/plate-$($style.id)-$state.png"
+            $statusImages[$asset] = [IO.Path]::GetTempFileName()
+            Write-BannerResultTexture $online $style.online $state $statusImages[$asset]
+        }
     }
+    foreach ($name in $statusImages.Keys) { $assets[$name] = $statusImages[$name] }
     [WotmodBuilder]::WritePackage($buildStaging, $manifest, $assets.Keys, $assets.Values)
 
     Publish-Package $buildStaging $package

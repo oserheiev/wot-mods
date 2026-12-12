@@ -59,7 +59,7 @@ def load_mod(test_alert=False):
          Text=lambda text: SimpleNamespace(text=text, stringDimensions=lambda value: (8 * len(value), 16)))
     stub("game", handleKeyEvent=Mock(return_value=False))
     stub("Keys", KEY_NONE=0, KEY_LEFTMOUSE=256, KEY_BACKSPACE=14, KEY_DELETE=211, KEY_RETURN=28, KEY_SPACE=57,
-         KEY_ESCAPE=1, KEY_F8=66, KEY_F9=67, KEY_F10=68, KEY_LCONTROL=29, KEY_RCONTROL=157,
+         KEY_ESCAPE=1, KEY_F8=66, KEY_F9=67, KEY_F10=68, KEY_F12=88, KEY_LCONTROL=29, KEY_RCONTROL=157,
          KEY_T=20, KEY_LALT=56, KEY_RALT=184, KEY_LSHIFT=42, KEY_RSHIFT=54)
     stub("ResMgr", isFile=Mock(), openSection=Mock(side_effect=lambda path: SimpleNamespace(
         asBinary=resource_bytes(path))))
@@ -493,11 +493,89 @@ class WhisperInputTests(unittest.TestCase):
         self.mod._original_handle_key_event = self.original
         self.popup = SimpleNamespace(whisper=Mock(), whisper_action=Mock(state="ready"),
                                      whisper_bounds=(900, 500, 1020, 580),
-                                     paused_at=None, expires_at=5.0)
+                                     paused_at=None, expires_at=5.0, stop_sound=Mock(), hide=Mock())
         self.mod._visible_popups.append(self.popup)
 
     def event(self, down):
         return SimpleNamespace(key=self.mod.Keys.KEY_LEFTMOUSE, isKeyDown=lambda: down)
+
+    def test_preview_click_and_staged_hotkey_show_sent_without_opening_chat(self):
+        mod = self.mod
+
+        class Panel(SimpleNamespace):
+            @property
+            def width(self):
+                return self.size[0]
+
+            @property
+            def height(self):
+                return self.size[1]
+
+        mod.GUI.Simple = Mock(side_effect=lambda path: Panel(textureName=path, addChild=Mock()))
+        mod.GUI.Simple.eHAnchor = mod.GUI.Simple.eVAnchor = SimpleNamespace(LEFT=1, TOP=1)
+        mod.GUI.Simple.eMaterialFX = SimpleNamespace(BLEND=1)
+        mod.GUI.Simple.eFilterType = SimpleNamespace(LINEAR=1)
+        mod.GUI.addRoot = mod.GUI.delRoot = Mock()
+        mod.getPlayerName.return_value = "Preview"
+        mod._presence.users_storage.getUser.return_value = None
+        mod._enabled = False
+        mod.BattleReplay.isPlaying.return_value = True
+        mod._set_whisper_hotkey("Ctrl+T")
+        mod._on_settings_opened()
+        mod.BigWorld.isKeyDown = lambda key: key == mod.Keys.KEY_LALT
+        for style, mouse in (("classic", True), ("36", False)):
+            with self.subTest(style=style):
+                mod.BigWorld.time.return_value = 0.0
+                mod._show_preview(True, style, "Alt+F9")
+                popup = mod._preview_popup
+                popup.move(mod._HANGAR_POSITION, 1)
+                ready_texture = popup.whisper.textureName
+                if mouse:
+                    left, top, right, bottom = popup.whisper_bounds
+                    self.cursor.position = ((left + right) / 1920 - 1, 1 - (top + bottom) / 1080)
+                    self.assertTrue(mod._handle_key_event(self.event(True)))
+                    self.assertEqual(popup.whisper_action.state, "ready")
+                    self.assertTrue(mod._handle_key_event(self.event(False)))
+                else:
+                    down = SimpleNamespace(key=mod.Keys.KEY_F9, isKeyDown=lambda: True)
+                    up = SimpleNamespace(key=mod.Keys.KEY_F9, isKeyDown=lambda: False)
+                    self.assertTrue(mod._handle_key_event(down))
+                    self.assertTrue(mod._handle_key_event(down))
+                    self.assertTrue(mod._handle_key_event(up))
+                self.assertEqual(popup.whisper_action.state, "sent")
+                mod._update_preview(0.1)
+                self.assertNotEqual(popup.whisper.textureName, ready_texture)
+                self.assertIn("sent", popup.whisper.textureName)
+                hint = popup.whisper_hint if mouse else popup.captions["whisperHotkey"].component
+                self.assertFalse(hint.visible)
+                if not mouse:
+                    self.assertTrue(popup.backdrop.textureName.endswith("plate-36-sent.png"))
+                    left, top, width, height = popup.action_rect
+                    _, label_x, label_y = popup.styled_layers["whisper"]
+                    self.assertAlmostEqual(label_x + popup.whisper.size[0] / 2, (left + width / 2) * popup.scale)
+                    self.assertAlmostEqual(label_y + popup.whisper.size[1] / 2, (top + height / 2) * popup.scale)
+
+        rejected = mod.NotificationPlate("Friend", True, 0, whisper_to=(42, "shared"), style="31")
+        rejected.whisper_action._send_whisper = Mock(return_value=False)
+        rejected.whisper_action.handleMouseClickEvent(rejected.whisper)
+        rejected._update_action(False)
+        self.assertTrue(rejected.backdrop.textureName.endswith("plate-31-failed.png"))
+        self.assertIn("failed", rejected.whisper.textureName)
+        self.assertFalse(rejected.captions["whisperHotkey"].component.visible)
+        mod._xmpp.get.assert_not_called()
+        self.popup.whisper_action.handleMouseClickEvent.assert_not_called()
+        self.original.assert_not_called()
+
+    def test_offline_preview_and_closed_settings_do_not_capture_preview_hotkey(self):
+        mod = self.mod
+        mod._on_settings_opened()
+        mod.BigWorld.isKeyDown = lambda key: key == mod.Keys.KEY_LALT
+        mod._preview_popup = Mock(preview_binding=None, whisper_action=None, whisper_bounds=None)
+        event = SimpleNamespace(key=mod.Keys.KEY_F9, isKeyDown=lambda: True)
+        self.assertFalse(mod._handle_key_event(event))
+        self.assertFalse(mod._handle_key_event(self.event(True)))
+        mod._on_settings_closed()
+        self.assertFalse(mod._handle_key_event(event))
 
     def test_click_uses_visible_button_bounds_before_game_dispatch(self):
         for scene in ("hangar", "battle"):

@@ -49,23 +49,24 @@ class ModsSettingsTests(unittest.TestCase):
     def test_banner_options_and_config_fallback(self):
         self.panel.sync_ui()
         payload = self.window.flashObject.as_setTankmateSettings.call_args.args[0]
-        self.assertEqual(len(set(payload["bannerStyleLabels"])), 10)
-        self.assertEqual([label.split()[0] for label in payload["bannerStyleLabels"][1:]],
-                         ["21", "22", "23", "26", "27", "31", "33", "36", "37"])
+        self.assertEqual(len(set(payload["bannerStyleLabels"])), 8)
+        self.assertEqual(payload["bannerStyleLabels"][1], "Service alert")
         self.assertEqual(payload["bannerStyle"], 0)
         locales = json.loads((TRANSLATIONS / "status-labels.json").read_text(encoding="utf-8"))
         for locale in locales:
             with self.subTest(locale=locale):
                 self.mod.getClientLanguage.return_value = locale
                 self.panel.sync_ui()
-                labels = self.window.flashObject.as_setTankmateSettings.call_args.args[0]["bannerStyleLabels"]
-                self.assertEqual(len(set(labels)), 10)
-                self.assertTrue(all(labels))
-        for invalid in (-1, 10, True, 2.5, "2", None):
+                localized = self.window.flashObject.as_setTankmateSettings.call_args.args[0]
+                labels = localized["bannerStyleLabels"]
+                self.assertEqual(len(set(labels)), 8)
+                self.assertTrue(all(label and not label[0].isdigit() for label in labels))
+                self.assertTrue(localized["bannerSizeLabel"])
+        for invalid in (-1, 8, True, 2.5, "2", None):
             self.panel.on_change({"action": "banner_style", "index": invalid})
             self.assertFalse(self.panel.dirty)
         self.path.parent.mkdir()
-        for invalid in ("24", "28", "38", "39", "40", "missing-style", ["service"], False):
+        for invalid in ("24", "26", "28", "33", "38", "39", "40", "missing-style", ["service"], False):
             self.path.write_text(json.dumps({"banner_style": invalid}))
             self.mod._load_settings()
             self.assertEqual(self.mod._banner_style, "classic")
@@ -210,9 +211,47 @@ class ModsSettingsTests(unittest.TestCase):
         self.assertEqual(call.kwargs["shortcut"], "")
         self.assertEqual(self.mod._whisper_hotkey_label, "Ctrl+T")
 
+    def test_banner_size_updates_previews_and_only_persists_on_apply(self):
+        self.path.parent.mkdir()
+        self.path.write_text(json.dumps({"banner_style": "31", "custom": True}))
+        self.mod._load_settings()
+        self.mod._on_settings_opened()
+        self.panel = self.mod.ModsSettings(self.window)
+        self.mod.NotificationPlate = Mock(side_effect=lambda *args, **kwargs: Mock(online=args[1]))
+        for invalid in (-1, 3, 0.5, True, "2", None):
+            self.panel.on_change({"action": "banner_size", "index": invalid})
+            self.assertFalse(self.panel.dirty)
+
+        self.panel.on_change({"action": "preview_banner", "online": True})
+        original = self.mod._preview_popup
+        inline = self.window.flashObject.as_setTankmateSettings.call_args.args[0]["bannerPreviews"]
+        self.panel.on_change({"action": "banner_size", "index": 2})
+        original.hide.assert_called_once()
+        self.assertEqual(self.mod.NotificationPlate.call_args.kwargs["banner_size"], 115)
+        data = self.window.flashObject.as_setTankmateSettings.call_args.args[0]
+        self.assertEqual(data["bannerSizeLabels"][data["bannerSize"]], "115%")
+        self.assertEqual(data["bannerPreviews"], inline)
+        self.assertNotIn("banner_size", json.loads(self.path.read_text()))
+        self.assertEqual(self.mod._banner_size, 100)
+        self.panel.close()
+        self.assertEqual(self.mod.ModsSettings(self.window).size, 100)
+
+        self.panel = self.mod.ModsSettings(self.window)
+        self.panel.on_change({"action": "banner_size", "index": 0.0})
+        self.assertTrue(self.panel.apply())
+        self.mod._load_settings()
+        self.assertEqual(self.mod.ModsSettings(self.window).size, 85)
+        saved = json.loads(self.path.read_text())
+        self.assertEqual(saved["banner_style"], "31")
+        self.assertTrue(saved["custom"])
+        saved["banner_size"] = [85]
+        self.path.write_text(json.dumps(saved))
+        self.mod._load_settings()
+        self.assertEqual(self.mod.ModsSettings(self.window).size, 100)
+
     def test_ukrainian_preview_supplies_the_same_localized_textures_as_the_hud(self):
         self.mod.getClientLanguage.return_value = "uk"
-        self.panel.on_change({"action": "banner_style", "index": 8})
+        self.panel.on_change({"action": "banner_style", "index": 6})
         online, offline = self.window.flashObject.as_setTankmateSettings.call_args.args[0]["bannerPreviews"]
 
         self.assertEqual([layer["path"].split("/")[-1] for layer in online["images"]],
@@ -223,7 +262,7 @@ class ModsSettingsTests(unittest.TestCase):
     def test_action_caption_keeps_a_gap_before_the_shortcut(self):
         self.mod.getClientLanguage.return_value = "uk"
         styles = self.mod._banner_styles()[0]
-        online, _ = self.mod._banner_previews("33", styles["33"], "Ctrl+Alt+F9")
+        online, _ = self.mod._banner_previews("21", styles["21"], "Ctrl+Alt+F9")
         action = next(layer for layer in online["images"][1:] if layer["role"] == "whisper")
         shortcut = next(label for label in online["labels"] if label["role"] == "whisperHotkey")
         self.assertIn("-bold-", action["path"])
@@ -274,7 +313,7 @@ class ModsSettingsTests(unittest.TestCase):
         self.mod.GUI.Text = Mock(side_effect=lambda text: SimpleNamespace(
             text=text, stringDimensions=lambda value: (8 * len(value), 16)))
         self.mod.GUI.screenResolution = Mock(return_value=(1920, 1080))
-        self.panel.on_change({"action": "banner_style", "index": 9.0})
+        self.panel.on_change({"action": "banner_style", "index": 7.0})
         self.assertTrue(self.panel.apply())
 
         popup = self.mod.NotificationPlate("Friend", False, 0)
@@ -311,6 +350,16 @@ class ModsSettingsTests(unittest.TestCase):
                 offline = self.mod.NotificationPlate("Friend", False, 0, style="36", preview=True)
                 self.assertAlmostEqual(online.width, max_width)
                 self.assertEqual(offline.width, 264)
+        self.mod.GUI.screenResolution.return_value = (1920, 1080)
+        for style in ("classic", "36"):
+            for online in (True, False):
+                with self.subTest(style=style, online=online):
+                    plates = [self.mod.NotificationPlate("Friend", online, 0, style=style,
+                                                        banner_size=size, preview=True)
+                              for size in (85, 100, 115)]
+                    self.assertLess(plates[0].width, plates[1].width)
+                    self.assertLess(plates[1].width, plates[2].width)
+                    self.assertLess(plates[0].height, plates[2].height)
 
     def test_clear_binding_is_staged_until_apply(self):
         self.panel.stage("")

@@ -8,7 +8,7 @@
     "battle_vehicle_highlight": "Značky vozidel, minimapa a obrysy",
     "one": "Přítel v bitvě",
     "many": "Přátelé v bitvě",
-    "welcome": "V náhodných bitvách Tankmate oznámí a zvýrazní přátele mimo vaši četu."
+    "welcome": "V náhodných bitvách se zvýrazní přátelé mimo vaši četu v obou týmech."
   },
   "da": {
     "contacts": "Kontakter",
@@ -19,7 +19,7 @@
     "battle_vehicle_highlight": "Mærker på køretøjer og minikort samt konturer",
     "one": "En ven i kampen",
     "many": "Venner i kampen",
-    "welcome": "I tilfældige kampe fremhæver og annoncerer Tankmate venner uden for din deling."
+    "welcome": "I tilfældige kampe fremhæves venner uden for din deling på begge hold."
   },
   "de": {
     "contacts": "Kontakte",
@@ -30,7 +30,7 @@
     "battle_vehicle_highlight": "Fahrzeug- und Minikartenmarker und Umrisse",
     "one": "Freund im Gefecht",
     "many": "Freunde im Gefecht",
-    "welcome": "In Zufallsgefechten meldet und markiert Tankmate Freunde außerhalb deines Zuges."
+    "welcome": "In Zufallsgefechten werden Freunde außerhalb deines Zuges in beiden Teams markiert."
   },
   "en": {
     "contacts": "Contacts",
@@ -41,7 +41,7 @@
     "battle_vehicle_highlight": "Vehicle and minimap markers and outlines",
     "one": "Friend in battle",
     "many": "Friends in battle",
-    "welcome": "In Random Battles, Tankmate announces and highlights friends outside your Platoon."
+    "welcome": "In Random Battles, friends outside your Platoon are highlighted on both teams."
   },
   "es": {
     "contacts": "Contactos",
@@ -52,7 +52,7 @@
     "battle_vehicle_highlight": "Marcadores de vehículos y minimapa y contornos",
     "one": "Un amigo en batalla",
     "many": "Amigos en batalla",
-    "welcome": "En batallas aleatorias, Tankmate anuncia y resalta a los amigos que no están en tu pelotón."
+    "welcome": "En batallas aleatorias se resaltan los amigos de ambos equipos que no están en tu pelotón."
   },
   "et": {
     "contacts": "Kontaktid",
@@ -63,7 +63,7 @@
     "battle_vehicle_highlight": "Tankide ja minikaardi märgid ning piirjooned",
     "one": "Sõber lahingus",
     "many": "Sõbrad lahingus",
-    "welcome": "Juhulahingutes teatab Tankmate sõpradest väljaspool sinu rühma ja tõstab nad esile."
+    "welcome": "Juhulahingutes tõstetakse mõlemas meeskonnas esile sõbrad, kes pole sinu rühmas."
   },
   "fi": {
     "contacts": "Yhteystiedot",
@@ -74,7 +74,7 @@
     "battle_vehicle_highlight": "Vaunujen ja pienoiskartan merkit sekä ääriviivat",
     "one": "Kaveri taistelussa",
     "many": "Kavereita taistelussa",
-    "welcome": "Satunnaistaisteluissa Tankmate ilmoittaa joukkueesi ulkopuolisista kavereista ja korostaa heidät."
+    "welcome": "Satunnaistaisteluissa oman ryhmäsi ulkopuoliset kaverit korostetaan molemmilla puolilla."
   },
   "fr": {
     "contacts": "Contacts",
@@ -85,7 +85,7 @@
     "battle_vehicle_highlight": "Marqueurs véhicule et minicarte et contours",
     "one": "Un ami en bataille",
     "many": "Des amis en bataille",
-    "welcome": "En batailles aléatoires, Tankmate signale et distingue les amis hors de votre peloton."
+    "welcome": "En batailles aléatoires, les amis hors de votre peloton sont mis en évidence dans les deux équipes."
   },
   "hu": {
     "contacts": "Névjegyek",
@@ -96,7 +96,7 @@
     "battle_vehicle_highlight": "Jelzők a tankokon és a kistérképen, körvonalak",
     "one": "Barát a csatában",
     "many": "Barátok a csatában",
-    "welcome": "Véletlen csatákban a Tankmate jelzi és kiemeli a szakaszodon kívüli barátaidat."
+    "welcome": "Véletlen csatákban mindkét csapatban kiemeljük a szakaszodon kívüli barátaidat."
   },
   "it": {
     "contacts": "Contatti",
@@ -107,7 +107,7 @@
     "battle_vehicle_highlight": "Indicatori sui carri e sulla minimappa e contorni",
     "one": "Un amico in battaglia",
     "many": "Amici in battaglia",
-    "welcome": "Nelle battaglie casuali Tankmate segnala ed evidenzia gli amici fuori dal tuo plotone."
+    "welcome": "Nelle Battaglie Casuali vengono evidenziati gli amici fuori dal tuo Plotone, in entrambe le squadre."
   },
   "ja": {
     "contacts": "連絡先",
@@ -118,7 +118,7 @@
     "battle_vehicle_highlight": "車輌・ミニマップのマーカーと輪郭",
     "one": "戦闘にフレンドがいます",
     "many": "戦闘に複数のフレンドがいます",
-    "welcome": "ランダム戦では、小隊外のフレンドを通知し、強調表示します。"
+    "welcome": "ランダム戦では、自分の小隊にいないフレンドが両チームで強調表示されます。"
   },
   "ko": {
     "contacts": "연락처",
@@ -129,7 +129,7 @@
     "battle_vehicle_highlight": "전차 및 미니맵 표식과 윤곽선",
     "one": "전투에 친구가 있습니다",
     "many": "전투에 여러 친구가 있습니다",
-    "welcome": "무작위 전투에서 내 소대 밖의 친구를 알리고 강조합니다."
+    "welcome": "무작위 전투에서 내 소대에 속하지 않은 친구는 양 팀에서 강조 표시됩니다."
   },
   "lt": {
     "contacts": "Kontaktai",
@@ -140,7 +140,7 @@
     "battle_vehicle_highlight": "Tankų ir minižemėlapio žymekliai bei kontūrai",
     "one": "Draugas mūšyje",
     "many": "Draugai mūšyje",
-    "welcome": "Atsitiktiniuose mūšiuose Tankmate praneša apie draugus už jūsų būrio ribų ir juos paryškina."
+    "welcome": "Atsitiktiniuose mūšiuose abiejose komandose paryškinami draugai, nepriklausantys jūsų būriui."
   },
   "nl": {
     "contacts": "Contacten",
@@ -151,7 +151,7 @@
     "battle_vehicle_highlight": "Tank- en minimapmarkeringen en omlijning",
     "one": "Een vriend in het gevecht",
     "many": "Vrienden in het gevecht",
-    "welcome": "In willekeurige gevechten meldt en markeert Tankmate vrienden buiten je peloton."
+    "welcome": "In willekeurige gevechten worden vrienden buiten je peloton in beide teams gemarkeerd."
   },
   "pl": {
     "contacts": "Kontakty",
@@ -162,7 +162,7 @@
     "battle_vehicle_highlight": "Znaczniki nad czołgami i na minimapie oraz obrysy",
     "one": "Znajomy w bitwie",
     "many": "Znajomi w bitwie",
-    "welcome": "W bitwach losowych Tankmate sygnalizuje i wyróżnia znajomych spoza twojego plutonu."
+    "welcome": "W bitwach losowych znajomi spoza twojego plutonu są wyróżniani w obu drużynach."
   },
   "pt": {
     "contacts": "Contatos",
@@ -173,7 +173,7 @@
     "battle_vehicle_highlight": "Marcadores em tanques e no minimapa e contornos",
     "one": "Um amigo em batalha",
     "many": "Amigos em batalha",
-    "welcome": "Em batalhas aleatórias, Tankmate anuncia e destaca amigos fora do seu pelotão."
+    "welcome": "Em Batalhas Aleatórias, os amigos fora do seu Pelotão são destacados nas duas equipes."
   },
   "ro": {
     "contacts": "Contacte",
@@ -184,7 +184,7 @@
     "battle_vehicle_highlight": "Marcaje pe tancuri și minimapă și contururi",
     "one": "Un prieten în luptă",
     "many": "Prieteni în luptă",
-    "welcome": "În luptele aleatorii, Tankmate anunță și evidențiază prietenii din afara plutonului tău."
+    "welcome": "În bătăliile aleatorii, prietenii din afara plutonului tău sunt evidențiați în ambele echipe."
   },
   "ru": {
     "contacts": "Контакты",
@@ -195,7 +195,7 @@
     "battle_vehicle_highlight": "Маркеры над танками и на миникарте, обводка",
     "one": "Друг в бою",
     "many": "Друзья в бою",
-    "welcome": "В случайных боях Tankmate сообщает о друзьях вне вашего взвода и выделяет их."
+    "welcome": "В случайных боях друзья вне вашего взвода выделяются в обеих командах."
   },
   "sv": {
     "contacts": "Kontakter",
@@ -206,7 +206,7 @@
     "battle_vehicle_highlight": "Markörer över stridsvagnar och på minikartan samt konturer",
     "one": "En vän i striden",
     "many": "Vänner i striden",
-    "welcome": "I slumpmässiga strider meddelar och markerar Tankmate vänner utanför din pluton."
+    "welcome": "I slumpstrider markeras vänner utanför din pluton i båda lagen."
   },
   "th": {
     "contacts": "รายชื่อผู้ติดต่อ",
@@ -217,7 +217,7 @@
     "battle_vehicle_highlight": "เครื่องหมายเหนือรถถังและบนแผนที่ย่อ พร้อมเส้นขอบ",
     "one": "เพื่อนในการรบ",
     "many": "เพื่อนหลายคนในการรบ",
-    "welcome": "ในการรบสุ่ม Tankmate จะแจ้งเตือนและเน้นเพื่อนที่อยู่นอกหมวดรถถังของคุณ"
+    "welcome": "ในการรบสุ่ม เพื่อนที่อยู่นอกหมวดรถถังของคุณจะถูกไฮไลต์ทั้งสองทีม"
   },
   "tr": {
     "contacts": "Kişiler",
@@ -228,7 +228,7 @@
     "battle_vehicle_highlight": "Tank ve mini harita işaretleri ve dış çizgiler",
     "one": "Savaşta bir arkadaş var",
     "many": "Savaşta arkadaşlar var",
-    "welcome": "Rastgele Savaşlarda Tankmate, takımınız dışındaki arkadaşları duyurur ve vurgular."
+    "welcome": "Rastgele Savaşlarda, müfrezenizde olmayan arkadaşlarınız her iki ekipte de vurgulanır."
   },
   "uk": {
     "contacts": "Контакти",
@@ -239,7 +239,7 @@
     "battle_vehicle_highlight": "Позначки над танками й на мінімапі та контур",
     "one": "Друг у бою",
     "many": "Друзі в бою",
-    "welcome": "У випадкових боях Tankmate сповіщає про друзів поза вашим взводом і виділяє їх."
+    "welcome": "У випадкових боях друзі поза вашим взводом виділяються в обох командах."
   },
   "vi": {
     "contacts": "Danh bạ",
@@ -250,7 +250,7 @@
     "battle_vehicle_highlight": "Dấu trên xe, bản đồ nhỏ và đường viền",
     "one": "Một người bạn trong trận",
     "many": "Bạn bè trong trận",
-    "welcome": "Trong trận ngẫu nhiên, Tankmate thông báo và làm nổi bật bạn bè ngoài trung đội."
+    "welcome": "Trong Trận đánh Ngẫu nhiên, bạn bè ngoài Trung đội của bạn được đánh dấu ở cả hai đội."
   },
   "zh-cn": {
     "contacts": "联系人",
@@ -261,7 +261,7 @@
     "battle_vehicle_highlight": "坦克与小地图标记及描边",
     "one": "战斗中有好友",
     "many": "战斗中有多位好友",
-    "welcome": "在随机战斗中，Tankmate 会提醒并标记不在你小队中的好友。"
+    "welcome": "在随机战斗中，双方队伍里不在您小队中的好友都会高亮显示。"
   },
   "zh-tw": {
     "contacts": "聯絡人",
@@ -272,6 +272,6 @@
     "battle_vehicle_highlight": "戰車與小地圖標記及輪廓",
     "one": "戰鬥中有好友",
     "many": "戰鬥中有多位好友",
-    "welcome": "在隨機戰鬥中，Tankmate 會通知並標記不在你裝甲排中的好友。"
+    "welcome": "在隨機戰鬥中，雙方隊伍中未加入您裝甲排的好友都會以醒目方式標示。"
   }
 }

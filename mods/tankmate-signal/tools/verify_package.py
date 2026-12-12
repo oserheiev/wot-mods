@@ -83,6 +83,7 @@ def _banner_caption_variants(styles):
 
 
 _banner_dimensions = {}
+BANNER_RESULT_DIMENSIONS = {}
 BANNER_TEXT_NAMES = set()
 _styles = [style for style in json.loads(BANNER_STYLES.read_bytes())["styles"] if style["id"] != "classic"]
 _caption_variants = sorted(_banner_caption_variants(_styles))
@@ -91,6 +92,10 @@ for _style in _styles:
         _asset = f'{TEXTURES}plate-{_style["id"]}-{_state}.png'
         ASSETS[_asset] = b"\x89PNG\r\n\x1a\n"
         _banner_dimensions[_asset] = tuple(2 * value for value in _style[_state]["size"])
+    for _state in ("sent", "failed"):
+        _asset = f'{TEXTURES}plate-{_style["id"]}-{_state}.png'
+        ASSETS[_asset] = b"\x89PNG\r\n\x1a\n"
+        BANNER_RESULT_DIMENSIONS[_asset] = tuple(2 * value for value in _style["online"]["size"])
 for _locale in json.loads(LABELS.read_text(encoding="utf-8")):
     for _state in ("online", "offline"):
         ASSETS[f"{TEXTURES}status-{_locale}-{_state}.png"] = b"\x89PNG\r\n\x1a\n"
@@ -145,12 +150,12 @@ def verify_package(path):
         for catalog in (BANNER_STYLES, LABELS, BATTLE_FRIEND_LABELS):
             if archive.read(TEXTURES + catalog.name) != catalog.read_bytes():
                 raise ValueError("Packaged catalog differs from source: " + catalog.name)
-        for name, dimensions in _banner_dimensions.items():
+        for name, dimensions in {**_banner_dimensions, **BANNER_RESULT_DIMENSIONS}.items():
             texture = archive.read(name)
             length, chunk, width, height = struct.unpack_from(">I4sII", texture, 8)
             if length != 13 or chunk != b"IHDR" or (width, height) != dimensions:
                 raise ValueError("Invalid 2x banner texture dimensions for " + name)
-            if texture != (BANNER_ART / Path(name).name).read_bytes():
+            if name in _banner_dimensions and texture != (BANNER_ART / Path(name).name).read_bytes():
                 raise ValueError("Packaged banner artwork differs from source: " + name)
         verify_banner_text(archive)
         settings_ui = archive.read(SETTINGS_UI)
