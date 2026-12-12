@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
+import sys
 import tempfile
+from types import ModuleType
 import unittest
 from unittest.mock import patch
 
@@ -42,6 +44,24 @@ class WelcomeTests(unittest.TestCase):
                 mouse_only = self.mod._welcome_payload()['message']
                 self.assertIn(whisper[locale]['ready'], mouse_only)
                 self.assertNotIn('Ctrl+T', mouse_only)
+
+    def test_texts_say_what_stays_unchanged_with_xvm_in_every_language(self):
+        catalog = json.loads((TRANSLATIONS / 'battle-friend-labels.json').read_text(encoding='utf-8'))
+        welcome = json.loads((TRANSLATIONS / 'welcome-labels.json').read_text(encoding='utf-8'))
+        self.mod._whisper_hotkey_label = 'ALT+T'
+        for locale, strings in catalog.items():
+            with self.subTest(locale=locale):
+                self.mod.getClientLanguage = lambda locale=locale: locale
+                self.assertEqual(self.mod._battle_friend_strings()['roster_highlight'], strings['roster_highlight'])
+                with patch.dict(sys.modules, {'xvm_main': ModuleType('xvm_main')}):
+                    shown = self.mod._battle_friend_strings()
+                    payload = self.mod._welcome_payload()
+                for key in ('roster_highlight', 'battle_vehicle_highlight'):
+                    self.assertNotEqual(strings['xvm_' + key], strings[key])
+                    self.assertEqual(shown[key], strings['xvm_' + key])
+                self.assertEqual(payload['friends'], strings['xvm_welcome'])
+                first = welcome[locale].get('battle_points', [strings['battle_announcement']])[0]
+                self.assertEqual(payload['battleDetails'], [first, strings['xvm_battle_vehicle_highlight']])
 
     def test_welcome_uses_same_locale_aliases_as_notification_text(self):
         for locale, canonical in (('pl-PL', 'pl'), ('zh-Hant', 'zh-tw'), ('zh-SG', 'zh-cn')):

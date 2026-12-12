@@ -36,6 +36,7 @@ class PackageTests(unittest.TestCase):
             TEXTURES + BANNER_STYLES.name: BANNER_STYLES,
             TEXTURES + LABELS.name: LABELS,
             TEXTURES + BATTLE_FRIEND_LABELS.name: BATTLE_FRIEND_LABELS,
+            TEXTURES + "battle-vehicle-markers.build.json": SCALEFORM_ASSETS / "battle-vehicle-markers.build.json",
             **{name: SCALEFORM_ASSETS / (stem + ".swf")
                for name, (stem, _, _) in BATTLE_FRIEND_MOVIES.items()},
         }
@@ -75,6 +76,12 @@ class PackageTests(unittest.TestCase):
         self.write_package(compression=ZIP_DEFLATED)
         with self.assertRaisesRegex(ValueError, "stored ZIP entry"):
             verify_package(self.package)
+
+    def test_ships_no_movie_under_another_mods_marker_path(self):
+        # XVM ships this path, and the client drops a whole package on a shared file.
+        self.assertNotIn("res/gui/flash/battleVehicleMarkersApp.swf", ASSETS)
+        self.assertIn("res/gui/flash/tankmateVehicleMarkers.swf", ASSETS)
+        self.assertIn(TEXTURES + "battle-vehicle-markers.build.json", ASSETS)
 
     def test_rejects_missing_assets(self):
         self.write_package(missing=next(iter(ASSETS)))

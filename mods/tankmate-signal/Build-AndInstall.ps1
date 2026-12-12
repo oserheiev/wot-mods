@@ -566,7 +566,9 @@ for source_path, bytecode_path, module in (
         "res/gui/flash/tankmateWelcome.swf" = (Join-Path $scaleformAssets 'welcome-dialog.swf')
         "res/gui/flash/battleMessenger.swf" = (Join-Path $scaleformAssets 'battle-messenger.swf')
         "res/gui/flash/playersPanel.swf" = (Join-Path $scaleformAssets 'battle-roster.swf')
-        "res/gui/flash/battleVehicleMarkersApp.swf" = (Join-Path $scaleformAssets 'battle-vehicle-markers.swf')
+        # Not the stock name: XVM ships that path, and the client drops a whole package on a shared file.
+        "res/gui/flash/tankmateVehicleMarkers.swf" = (Join-Path $scaleformAssets 'battle-vehicle-markers.swf')
+        "$textureRoot/battle-vehicle-markers.build.json" = (Join-Path $scaleformAssets 'battle-vehicle-markers.build.json')
         "res/system/fonts/tankmate_banner.font" = (Join-Path $PSScriptRoot 'assets/fonts/tankmate_banner.font')
         "res/system/fonts/tankmate_banner_bold.font" = (Join-Path $PSScriptRoot 'assets/fonts/tankmate_banner_bold.font')
         "$textureRoot/welcome-labels.json" = (Join-Path $translations 'welcome-labels.json')

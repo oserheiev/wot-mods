@@ -19,7 +19,7 @@ BATTLE_PM_MODULE = "res/scripts/client/gui/mods/tankmate_battle_pm.pyc"
 BATTLE_FRIEND_MODULE = "res/scripts/client/gui/mods/tankmate_battle_friends.pyc"
 BATTLE_FRIEND_MOVIES = {
     "res/gui/flash/playersPanel.swf": ("battle-roster", ("BattleRosterList",), (b"tintTankmateFriends",)),
-    "res/gui/flash/battleVehicleMarkersApp.swf": (
+    "res/gui/flash/tankmateVehicleMarkers.swf": (
         "battle-vehicle-markers", ("BattleHealthBar", "BattleVehicleMarker"),
         (b"setTankmateFriendColor", b"setTankmateHealthFilter")),
 }
@@ -40,6 +40,7 @@ ASSETS = {
     "res/system/fonts/tankmate_banner.font": b"<tankmate_banner.font>",
     "res/system/fonts/tankmate_banner_bold.font": b"<tankmate_banner_bold.font>",
     BANNER_TEXT_SIZES: b"{",
+    TEXTURES + "battle-vehicle-markers.build.json": b"{",
     TEXTURES + "plate.png": b"\x89PNG\r\n\x1a\n",
     TEXTURES + "profile-online.png": b"\x89PNG\r\n\x1a\n",
     TEXTURES + "profile-offline.png": b"\x89PNG\r\n\x1a\n",
@@ -152,6 +153,9 @@ def verify_package(path):
         for catalog in (BANNER_STYLES, LABELS, BATTLE_FRIEND_LABELS):
             if archive.read(TEXTURES + catalog.name) != catalog.read_bytes():
                 raise ValueError("Packaged catalog differs from source: " + catalog.name)
+        metadata = "battle-vehicle-markers.build.json"
+        if archive.read(TEXTURES + metadata) != (ROOT / "assets" / "scaleform" / metadata).read_bytes():
+            raise ValueError("Packaged marker movie metadata differs from source")
         for name, dimensions in {**_banner_dimensions, **BANNER_RESULT_DIMENSIONS}.items():
             texture = archive.read(name)
             length, chunk, width, height = struct.unpack_from(">I4sII", texture, 8)

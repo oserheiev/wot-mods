@@ -2,6 +2,7 @@
 
 import json
 import os
+import sys
 import traceback
 import weakref
 from collections import OrderedDict
@@ -600,6 +601,11 @@ def _welcome_strings():
     return _localized_strings(_welcome_catalog)
 
 
+def _xvm_installed():
+    # Asked at use time: XVM's package may load after this one.
+    return 'xvm_main' in sys.modules
+
+
 def _battle_friend_strings():
     global _battle_friend_catalog
     if _battle_friend_catalog is None:
@@ -607,7 +613,12 @@ def _battle_friend_strings():
         if section is None:
             return {}
         _battle_friend_catalog = json.loads(section.asBinary)
-    return _localized_strings(_battle_friend_catalog)
+    strings = _localized_strings(_battle_friend_catalog)
+    if _xvm_installed():
+        strings = dict(strings)
+        for key in ('roster_highlight', 'battle_vehicle_highlight', 'welcome'):
+            strings[key] = strings['xvm_' + key]
+    return strings
 
 
 def _welcome_payload():
@@ -619,16 +630,21 @@ def _welcome_payload():
     contact_banner = _styled_banner_sample(_WELCOME_BANNER_STYLE, 'online',
                                            _banner_styles()[0][_WELCOME_BANNER_STYLE]['online'],
                                            'IronFox_7', '', _whisper_hotkey_label)
+    friends_note = strings.get('battle_note', battle_friends.get('welcome', ''))
+    battle_details = strings.get('battle_points') or [battle_friends[key] for key in
+                      ('battle_announcement', 'roster_highlight', 'battle_vehicle_highlight')
+                      if key in battle_friends]
+    if _xvm_installed() and battle_friends:
+        friends_note = battle_friends['welcome']
+        battle_details = [battle_details[0], battle_friends['battle_vehicle_highlight']]
     return {'title': 'Tankmate Signal', 'contactsTitle': contacts_title,
             'friendsTitle': battle_friends.get('many', strings['headings'][0]),
             'backLabel': back, 'nextLabel': next_page, 'allyLabel': ally, 'enemyLabel': enemy,
             'alerts': strings['alerts'], 'message': strings[message_key].format(
                 button=whisper['ready'], hotkey=_whisper_hotkey_label),
             'battle': strings['battle'],
-            'friends': strings.get('battle_note', battle_friends.get('welcome', '')),
-            'battleDetails': strings.get('battle_points') or [battle_friends[key] for key in
-                              ('battle_announcement', 'roster_highlight', 'battle_vehicle_highlight')
-                              if key in battle_friends],
+            'friends': friends_note,
+            'battleDetails': battle_details,
             'settings': strings['settings'].format(mods=whisper['settings_mods']),
             'gotIt': strings['got_it'], 'contactBanner': contact_banner}
 
@@ -1624,7 +1640,7 @@ def _install_battle_friends():
         return
     try:
         _battle_friends = BattleFriends(BigWorld.time, _friend_accounts, getPlayerDatabaseID,
-                                        _battle_friend_strings, lambda: _features, _log)
+                                        _battle_friend_strings, lambda: _features, _log, _xvm_installed)
     except Exception:
         _log('could not initialize battle friend highlights')
         traceback.print_exc()
