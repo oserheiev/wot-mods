@@ -286,22 +286,52 @@
       {
          this.welcomeText(data.contactsTitle, 72, 168, 1616, 84, 66, true);
          this.drawWelcomeExampleFrame();
-
-         // Keep the proportions and the localized assets of the live Classic banner.
-         var base:String = "gui/maps/icons/tankmate_signal/";
-         this.welcomeImage(base + "plate.png", 502, 287, 756, 154);
-         this.welcomeImage(base + "profile-online.png", 526, 320, 88, 88);
-         var rule:Image = this.welcomeImage(base + "status-rule.png", 641, 356, 250, 4);
-         rule.transform.colorTransform = new ColorTransform(0, 0, 0, 1, 156, 194, 128);
-         this.welcomeText("IronFox_7 [WOLF]", 641, 309, 313, 46, 34, true);
-         this.welcomeImage(data.statusImage, 641, 374, 287, 40);
-         this.welcomeImage(data.buttonImage, 972, 287, 286, 154);
-         if(data.shortcut.length > 0)
-         {
-            this.welcomeImage(base + "shortcut-keycap.png", 1041, 376, 145, 39);
-            this.centeredWelcomeText(data.shortcut, 1033, 376, 161, 41, 28);
-         }
+         this.drawWelcomeBanner(data.contactBanner);
          this.drawWelcomeList([data.alerts, data.message, data.battle]);
+      }
+
+      private function drawWelcomeBanner(sample:Object) : void
+      {
+         var page:Sprite = this.welcomePageContent;
+         var banner:Sprite = new Sprite();
+         var scale:Number = Math.min(1100 / sample.width, 160 / sample.height);
+         banner.scaleX = banner.scaleY = scale;
+         banner.x = (DESIGN_WIDTH - sample.width * scale) / 2;
+         banner.y = 264 + (200 - sample.height * scale) / 2;
+         page.addChild(banner);
+         this.welcomePageContent = banner;
+         for each(var layer:Object in sample.images)
+         {
+            this.welcomeImage(layer.path, layer.x, layer.y, layer.width, layer.height);
+         }
+         for each(var label:Object in sample.labels)
+         {
+            if(!label.text)
+            {
+               continue;
+            }
+            var field:TextField = new TextField();
+            var format:TextFormat = new TextFormat(label.bannerFont, label.size, label.color, label.bold);
+            format.align = label.align;
+            field.defaultTextFormat = format;
+            field.mouseEnabled = field.selectable = false;
+            field.x = label.x - (label.align == "left" ? 2 * label.aspect : 0);
+            field.y = label.y;
+            field.width = label.width / label.aspect;
+            field.height = label.height;
+            field.scaleX = label.aspect;
+            field.text = label.text;
+            var fit:Number = Math.min(1, (field.width - 4) / field.textWidth,
+               (field.height - 4) / field.textHeight);
+            if(fit < 1)
+            {
+               format.size = Math.max(1, Math.floor(label.size * fit));
+               field.setTextFormat(format);
+            }
+            field.y += Math.max(0, Math.floor((field.height - field.textHeight - 4) / 2));
+            banner.addChild(field);
+         }
+         this.welcomePageContent = page;
       }
 
       private function buildBattlePage(data:Object) : void

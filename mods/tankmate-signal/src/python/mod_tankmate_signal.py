@@ -47,6 +47,7 @@ _PLATE_TEXTURE_ROOT = 'gui/maps/icons/tankmate_signal/'
 _PLATE_WIDTH = 256.0
 _PLATE_HEIGHT = 84.0
 _TEXT_RIGHT_PADDING = 20.0
+_CAPTION_CAP_HEIGHT = 36 * 0.7  # Segoe UI capitals at the 36 px banner caption size
 _STATUS_WIDTH = 160.0
 _STATUS_HEIGHT = 22.0
 _STACK_LIMIT = 3
@@ -62,6 +63,7 @@ _CLASSIC_ACTION_INSETS = (_ACTION_SLANT / _WHISPER_WIDTH, 0.0, 0.0, 0.0)
 _CONFIG_PATH = 'mods/configs/tankmate_signal.json'
 _DEFAULT_WHISPER_HOTKEY = 'CTRL+T'
 _DEFAULT_BANNER_STYLE = 'classic'
+_WELCOME_BANNER_STYLE = 'comms'
 _BANNER_SIZES = (85, 100, 115)
 _DEFAULT_BANNER_SIZE = 100
 _MODIFIER_KEYS = {
@@ -357,7 +359,8 @@ def _styled_caption_image(design, key, role, caption, color, align='left', hover
         name = 'text-%s-%s%s' % (locale, caption, suffix)
         if name in _banner_text_sizes:
             break
-    source_width, source_height = _banner_text_sizes[name]
+    entry = _banner_text_sizes[name]
+    source_width, source_height = entry[0], entry[1]
     x, y, width, height = design[key]
     ink_height = design.get(key + 'InkHeight', height * 0.71)
     aspect = design.get(key + 'Aspect', 1.0)
@@ -371,8 +374,14 @@ def _styled_caption_image(design, key, role, caption, color, align='left', hover
     else:
         # The caption texture has one transparent pixel before its first glyph.
         x -= horizontal_scale
-    layer = _image_layer(_PLATE_TEXTURE_ROOT + name + '.png', x, y + (height - text_height) / 2.0,
-                         text_width, text_height)
+    top = y + (height - text_height) / 2.0
+    center_y = design.get(key + 'CenterY')
+    if center_y is not None and len(entry) > 2:
+        # Centre the capital-letter band, not the whole ink box: descenders such as
+        # in "мережі" would otherwise pull the line up relative to an adjacent dot.
+        cap_center = entry[2] - _CAPTION_CAP_HEIGHT / 2.0
+        top = center_y - cap_center * vertical_scale
+    layer = _image_layer(_PLATE_TEXTURE_ROOT + name + '.png', x, top, text_width, text_height)
     layer['role'] = role
     return layer
 
@@ -607,6 +616,9 @@ def _welcome_payload():
     battle_friends = _battle_friend_strings()
     contacts_title, back, next_page, ally, enemy = strings['page_labels']
     message_key = 'message' if _whisper_hotkey_label else 'message_mouse'
+    contact_banner = _styled_banner_sample(_WELCOME_BANNER_STYLE, 'online',
+                                           _banner_styles()[0][_WELCOME_BANNER_STYLE]['online'],
+                                           'IronFox_7', '', _whisper_hotkey_label)
     return {'title': 'Tankmate Signal', 'contactsTitle': contacts_title,
             'friendsTitle': battle_friends.get('many', strings['headings'][0]),
             'backLabel': back, 'nextLabel': next_page, 'allyLabel': ally, 'enemyLabel': enemy,
@@ -618,9 +630,7 @@ def _welcome_payload():
                               ('battle_announcement', 'roster_highlight', 'battle_vehicle_highlight')
                               if key in battle_friends],
             'settings': strings['settings'].format(mods=whisper['settings_mods']),
-            'gotIt': strings['got_it'],
-            'shortcut': _whisper_hotkey_label, 'statusImage': _status_texture(True),
-            'buttonImage': _whisper_texture('ready')}
+            'gotIt': strings['got_it'], 'contactBanner': contact_banner}
 
 
 def _on_settings_opened():
