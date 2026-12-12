@@ -55,7 +55,8 @@ def load_mod(test_alert=False):
     window = stub("BigWorld", time=Mock(return_value=0.0), callback=Mock(),
                   isWindowVisible=Mock(return_value=True))
     stub("BattleReplay", isPlaying=Mock(return_value=False))
-    stub("GUI")
+    stub("GUI", screenResolution=lambda: (1920, 1080),
+         Text=lambda text: SimpleNamespace(text=text, stringDimensions=lambda value: (8 * len(value), 16)))
     stub("game", handleKeyEvent=Mock(return_value=False))
     stub("Keys", KEY_NONE=0, KEY_LEFTMOUSE=256, KEY_BACKSPACE=14, KEY_DELETE=211, KEY_RETURN=28, KEY_SPACE=57,
          KEY_ESCAPE=1, KEY_F8=66, KEY_F9=67, KEY_F10=68, KEY_LCONTROL=29, KEY_RCONTROL=157,

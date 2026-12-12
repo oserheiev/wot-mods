@@ -16,6 +16,13 @@ SETTINGS_UI = "res/gui/flash/tankmateSettings.swf"
 WELCOME_UI = "res/gui/flash/tankmateWelcome.swf"
 BATTLE_UI = "res/gui/flash/battleMessenger.swf"
 BATTLE_PM_MODULE = "res/scripts/client/gui/mods/tankmate_battle_pm.pyc"
+BATTLE_FRIEND_MODULE = "res/scripts/client/gui/mods/tankmate_battle_friends.pyc"
+BATTLE_FRIEND_MOVIES = {
+    "res/gui/flash/playersPanel.swf": ("battle-roster", ("BattleRosterList",), (b"tintTankmateFriends",)),
+    "res/gui/flash/battleVehicleMarkersApp.swf": (
+        "battle-vehicle-markers", ("BattleHealthBar", "BattleVehicleMarker"),
+        (b"setTankmateFriendColor", b"setTankmateHealthFilter")),
+}
 TEXTURES = "res/gui/maps/icons/tankmate_signal/"
 BANNER_TEXT_SIZES = TEXTURES + "banner-text-sizes.json"
 ASSETS = {
@@ -24,9 +31,12 @@ ASSETS = {
     WELCOME_UI: b"CWS",
     BATTLE_UI: b"CWS",
     BATTLE_PM_MODULE: b"\x03\xf3\r\n",
+    BATTLE_FRIEND_MODULE: b"\x03\xf3\r\n",
+    **dict.fromkeys(BATTLE_FRIEND_MOVIES, b"CWS"),
     "res/scripts/client/gui/mods/tankmate_mod_ui.pyc": b"\x03\xf3\r\n",
     TEXTURES + "welcome-labels.json": b"{",
     TEXTURES + "banner-styles.json": b"{",
+    TEXTURES + "battle-friend-labels.json": b"{",
     "res/system/fonts/tankmate_banner.font": b"<tankmate_banner.font>",
     "res/system/fonts/tankmate_banner_bold.font": b"<tankmate_banner_bold.font>",
     BANNER_TEXT_SIZES: b"{",
@@ -42,6 +52,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BANNER_ART = ROOT / "assets" / "banners"
 LABELS = ROOT / "src" / "translations" / "status-labels.json"
 BANNER_STYLES = ROOT / "src" / "translations" / "banner-styles.json"
+BATTLE_FRIEND_LABELS = ROOT / "src" / "translations" / "battle-friend-labels.json"
 SETTINGS_UI_METADATA = ROOT / "assets" / "scaleform" / "settings-window.build.json"
 SETTINGS_UI_SOURCE = ROOT / "src" / "scaleform" / "SettingsWindowUI.mods.as"
 BATTLE_UI_METADATA = ROOT / "assets" / "scaleform" / "battle-messenger.build.json"
@@ -131,7 +142,7 @@ def verify_package(path):
             with archive.open(name) as asset:
                 if asset.read(len(magic)) != magic:
                     raise ValueError("Unexpected file signature for " + name)
-        for catalog in (BANNER_STYLES, LABELS):
+        for catalog in (BANNER_STYLES, LABELS, BATTLE_FRIEND_LABELS):
             if archive.read(TEXTURES + catalog.name) != catalog.read_bytes():
                 raise ValueError("Packaged catalog differs from source: " + catalog.name)
         for name, dimensions in _banner_dimensions.items():
@@ -150,7 +161,8 @@ def verify_package(path):
             raise ValueError("Invalid Settings UI SWF")
         if len(body) + 8 != size or not all(name in body for name in (
                 b"as_setTankmateSettings", b"tankmate.signal", b"tankmateMods",
-                b"as_setFrontlineSettings", b"frontline.settings", b"banner_style", b"bannerStyleLabels")):
+                b"as_setFrontlineSettings", b"frontline.settings", b"banner_style", b"bannerStyleLabels",
+                b"featureOptions", b"onTankmateFeature")):
             raise ValueError("Settings UI does not provide the mod settings bridge")
         metadata = json.loads(SETTINGS_UI_METADATA.read_text(encoding="utf-8"))
         if hashlib.sha256(settings_ui).hexdigest() != metadata["asset_sha256"]:
@@ -175,14 +187,29 @@ def verify_package(path):
         except (zlib.error, struct.error):
             raise ValueError("Invalid battle messenger SWF")
         if len(body) + 8 != size or not all(name in body for name in (
-                b"battleMessengerUI", b"as_setTankmateConversations", b"as_openTankmatePicker")):
-            raise ValueError("Battle messenger does not provide the private chat bridge")
+                b"battleMessengerUI", b"as_setTankmateConversations", b"as_openTankmatePicker",
+                b"as_updateTankmateFriendNotice", b"as_tintTankmateMinimap")):
+            raise ValueError("Battle messenger does not provide the private chat and battle friend bridges")
         metadata = json.loads(BATTLE_UI_METADATA.read_text(encoding="utf-8"))
         if hashlib.sha256(battle).hexdigest() != metadata["asset_sha256"]:
             raise ValueError("Battle messenger checksum differs from its build metadata")
         extension = BATTLE_UI_SOURCE.read_text(encoding="utf-8").encode("utf-8")
         if hashlib.sha256(extension).hexdigest() != metadata["extension_sha256"]:
             raise ValueError("Battle messenger movie must be rebuilt from the current source")
+
+        for entry, (asset, sources, linkages) in BATTLE_FRIEND_MOVIES.items():
+            movie = archive.read(entry)
+            metadata = json.loads((ROOT / "assets" / "scaleform" / (asset + ".build.json")).read_bytes())
+            source_dir = ROOT / "src" / "scaleform"
+            extension = "\n".join((source_dir / (source + ".mods.as")).read_text(encoding="utf-8")
+                                  for source in sources).encode("utf-8")
+            if hashlib.sha256(movie).hexdigest() != metadata["asset_sha256"]:
+                raise ValueError("Battle friend movie checksum differs from its build metadata: " + entry)
+            if hashlib.sha256(extension).hexdigest() != metadata["extension_sha256"]:
+                raise ValueError("Battle friend movie must be rebuilt from the current source: " + entry)
+            body = zlib.decompress(movie[8:])
+            if len(body) + 8 != struct.unpack("<I", movie[4:8])[0] or any(name not in body for name in linkages):
+                raise ValueError("Invalid battle friend movie bridge: " + entry)
 
         manifest = ElementTree.fromstring(archive.read(MANIFEST))
         version = manifest.findtext("version", default="")

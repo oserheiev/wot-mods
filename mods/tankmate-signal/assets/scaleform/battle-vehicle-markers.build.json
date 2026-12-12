@@ -1,0 +1,8 @@
+{
+  "stock": "battleVehicleMarkersApp.swf",
+  "base_swf_sha256": "ce08f2d2798c6c2dbb621c54e350f477edd4e23d32913f66bae913d58f1d8139",
+  "battle_swf_sha256": "80f5057452ad2e83fbd4df9edd6f628f6170a2c8dd56b9223d087edea9b130c6",
+  "extension_sha256": "ae99fef312d05fd028a852756f2a27744edcf40348a8e4e16459ba915ce5ada9",
+  "asset_sha256": "add8a1fb0d6897180a8be51f4464749cd26fac63a47a0e378d920ebc656d7d33",
+  "compiler": "FFDec 26.5.0"
+}

@@ -12,10 +12,14 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 ROOT_CLASS = 'battleMessengerUI'
 IMPORTS = (
-    'flash.display.DisplayObject', 'flash.display.GradientType', 'flash.display.InteractiveObject',
+    'flash.display.DisplayObject', 'flash.display.DisplayObjectContainer', 'flash.display.GradientType',
+    'flash.display.Graphics', 'flash.display.InteractiveObject',
     'flash.display.Sprite', 'flash.events.Event',
     'flash.events.FocusEvent', 'flash.events.MouseEvent', 'flash.text.TextField', 'flash.text.TextFieldType',
-    'flash.geom.Matrix', 'flash.geom.Rectangle', 'flash.text.TextFormat',
+    'flash.filters.ColorMatrixFilter', 'flash.geom.Matrix', 'flash.geom.Point', 'flash.geom.Rectangle',
+    'flash.text.TextFormat', 'flash.utils.Dictionary',
+    'net.wg.gui.battle.views.BaseBattlePage',
+    'net.wg.gui.battle.views.minimap.components.entries.vehicle.VehicleMinimapEntry',
     'net.wg.gui.battle.views.battleMessenger.BattleMessage',
     'net.wg.gui.battle.views.battleMessenger.VO.BattleMessengerReceiverVO',
     'net.wg.gui.battle.views.battleMessenger.VO.BattleMessengerSettingsVO',

@@ -86,6 +86,11 @@ _MODS_SETTINGS_LINK = 'battle.0-tankmate-settings'
 _SETTINGS_UI = 'tankmateSettings.swf'
 _enabled = True
 _banner_style = _DEFAULT_BANNER_STYLE
+_FEATURES = ('presence_alerts', 'battle_announcement', 'roster_highlight', 'battle_vehicle_highlight')
+_features = dict.fromkeys(_FEATURES, True)
+_battle_friend_catalog = None
+_battle_friends = None
+_replay_friend_sample = False
 _banner_catalog = None
 _status_catalog = None
 _banner_text_sizes = None
@@ -374,20 +379,64 @@ def _styled_banner_sample(style, state, design, name, clan, shortcut):
     return dict(width=width, height=height, images=images, labels=labels)
 
 
+def _banner_scale(screen_height):
+    return max(0.75, min(screen_height / 1080.0, 1.75))
+
+
+def _classic_text_rows(height, name_height, status_height, scale):
+    gap = round(14.0 * scale)
+    top = round((height - name_height - gap - status_height) / 2.0)
+    return top, top + name_height + round(7.0 * scale), top + name_height + gap
+
+
+def _classic_measure(text, font):
+    field = GUI.Text(text)
+    field.font = font
+    return field.stringDimensions(text)
+
+
 def _classic_banner_sample(online, name, clan, shortcut):
-    width, height = (412 if online else 256), _PLATE_HEIGHT
+    scale = _banner_scale(GUI.screenResolution()[1])
+    name_width, name_height = _classic_measure(name, 'default_medium.font')
+    clan_width, clan_height = _classic_measure(clan, 'default_medium.font') if clan else (0, 0)
+    clan_offset = name_width + round(8.0 * scale)
+    line_width = clan_offset + clan_width if clan else name_width
+    status_width, status_height = round(_STATUS_WIDTH * scale), round(_STATUS_HEIGHT * scale)
+    text_x = round(76.0 * scale)
+    body_width = max(_PLATE_WIDTH * scale, max(line_width, status_width) + (76.0 + _TEXT_RIGHT_PADDING) * scale)
+    height = max(_PLATE_HEIGHT * scale, name_height + round(14.0 * scale) + status_height + 20.0 * scale)
+    button_width = 0
+    if online:
+        hint_width, hint_height = _classic_measure(shortcut, 'default_small.font')
+        keycap_width = max(round(78.0 * scale), hint_width + round(16.0 * scale))
+        keycap_height = hint_height + round(8.0 * scale)
+        button_width = max(round(_WHISPER_WIDTH * scale), keycap_width + round(36.0 * scale))
+        height = max(height, keycap_height + 48.0 * scale)
+    width = body_width + button_width
+    text_y, rule_y, status_y = _classic_text_rows(height, name_height, status_height, scale)
+    profile_size = round(48.0 * scale)
     images = [
         _image_layer(_PLATE_TEXTURE_ROOT + 'plate.png', 0, 0, width, height),
         _image_layer(_PLATE_TEXTURE_ROOT + ('profile-online.png' if online else 'profile-offline.png'),
-                     14, 18, 48, 48),
-        _image_layer(_status_texture(online), 76, 52, 160, 22),
+                     round(14.0 * scale), round((height - profile_size) / 2.0), profile_size, profile_size),
+        dict(_image_layer(_PLATE_TEXTURE_ROOT + 'status-rule.png', text_x, rule_y,
+                          round(136.0 * scale), round(2.0 * scale)), color=0x9CC280 if online else 0xE16D5D),
+        _image_layer(_status_texture(online), text_x, status_y, status_width, status_height),
     ]
-    labels = [_caption('friendName', name, (76, 12, 160, 26), '#EEEDE9', 18, clan=clan)]
+    labels = [_caption('friendName', name, (text_x, text_y, name_width + 4, name_height + 4),
+                       '#EEEDE9', name_height)]
+    labels[0]['bold'] = False
+    if clan:
+        labels.append(_caption('clanTag', clan, (text_x + clan_offset,
+                               text_y + round((name_height - clan_height) / 2.0), clan_width + 4, clan_height + 4),
+                               '#B2AA98', clan_height))
     if online:
-        images.append(_image_layer(_whisper_texture('ready'), 256, 0, 156, height))
+        images.append(_image_layer(_whisper_texture('ready'), body_width, 0, button_width, height))
         if shortcut:
-            images.append(_image_layer(_PLATE_TEXTURE_ROOT + 'shortcut-keycap.png', 309, 49, 74, 22))
-            labels.append(_caption('whisperHotkey', shortcut, (309, 49, 74, 22), '#F1EADB', 14, 'center'))
+            center = body_width + (button_width + _ACTION_SLANT * scale) / 2.0
+            keycap = (round(center - keycap_width / 2.0), round(height * 0.58), keycap_width, keycap_height)
+            images.append(_image_layer(_PLATE_TEXTURE_ROOT + 'shortcut-keycap.png', *keycap))
+            labels.append(_caption('whisperHotkey', shortcut, keycap, '#F1EADB', hint_height, 'center'))
     return dict(width=width, height=height, images=images, labels=labels)
 
 
@@ -410,10 +459,12 @@ def _banner_previews(style, design, shortcut):
 
 
 def _load_settings():
-    global _enabled, _welcome_read, _banner_style
+    global _enabled, _welcome_read, _banner_style, _replay_friend_sample
     _enabled = True
     _welcome_read = False
     _banner_style = _DEFAULT_BANNER_STYLE
+    _replay_friend_sample = False
+    _features.update(dict.fromkeys(_FEATURES, True))
     shortcut = _DEFAULT_WHISPER_HOTKEY
     try:
         with open(_CONFIG_PATH, 'rb') as settings_file:
@@ -421,6 +472,12 @@ def _load_settings():
             shortcut = settings.get('whisper_hotkey', shortcut)
             _enabled = settings.get('enabled', True) is not False
             _welcome_read = settings.get('welcome_read', False) is True
+            _replay_friend_sample = settings.get('replay_friend_sample', False) is True
+            _features.update((key, settings.get(key, True) is not False) for key in _FEATURES)
+            if 'battle_vehicle_highlight' not in settings:
+                # Keep either legacy opt-out when the two effects become one setting.
+                _features['battle_vehicle_highlight'] = all(settings.get(key, True) is not False
+                                                            for key in ('battle_markers', 'enemy_outline'))
             style = settings.get('banner_style')
             if isinstance(style, (str, type(u''))) and style in _banner_styles()[0]:
                 _banner_style = style
@@ -520,6 +577,16 @@ def _welcome_strings():
     return _localized_strings(_welcome_catalog)
 
 
+def _battle_friend_strings():
+    global _battle_friend_catalog
+    if _battle_friend_catalog is None:
+        section = ResMgr.openSection(_PLATE_TEXTURE_ROOT + 'battle-friend-labels.json')
+        if section is None:
+            return {}
+        _battle_friend_catalog = json.loads(section.asBinary)
+    return _localized_strings(_battle_friend_catalog)
+
+
 def _welcome_payload():
     strings = _welcome_strings()
     whisper = _whisper_strings()
@@ -527,7 +594,9 @@ def _welcome_payload():
     return {'title': 'Tankmate Signal', 'intro': strings['intro'], 'headings': strings['headings'],
             'alerts': strings['alerts'], 'message': strings[message_key].format(
                 button=whisper['ready'], hotkey=_whisper_hotkey_label),
-            'battle': strings['battle'], 'settings': strings['settings'].format(mods=whisper['settings_mods']),
+            'battle': strings['battle'],
+            'friends': _battle_friend_strings().get('welcome', ''),
+            'settings': strings['settings'].format(mods=whisper['settings_mods']),
             'gotIt': strings['got_it'],
             'shortcut': _whisper_hotkey_label, 'statusImage': _status_texture(True),
             'buttonImage': _whisper_texture('ready')}
@@ -580,13 +649,14 @@ class ModsSettings(object):
         self.shortcut = self.saved_shortcut = _whisper_hotkey_label
         self.enabled = self.saved_enabled = _enabled
         self.style = self.saved_style = _banner_style
+        self.features, self.saved_features = dict(_features), dict(_features)
         self.capturing = False
         self.error = False
 
     @property
     def dirty(self):
         return (self.shortcut != self.saved_shortcut or self.enabled != self.saved_enabled
-                or self.style != self.saved_style)
+                or self.style != self.saved_style or self.features != self.saved_features)
 
     def stage(self, shortcut):
         try:
@@ -605,7 +675,10 @@ class ModsSettings(object):
             self.sync_ui()
             return True
         try:
-            _save_config({'whisper_hotkey': self.shortcut, 'enabled': self.enabled, 'banner_style': self.style})
+            updates = {'whisper_hotkey': self.shortcut, 'enabled': self.enabled, 'banner_style': self.style}
+            updates.update((key, self.features[key]) for key in _FEATURES
+                           if self.features[key] != self.saved_features[key])
+            _save_config(updates)
         except (IOError, OSError):
             self.error = 'save'
             _log('could not save mod settings')
@@ -613,7 +686,12 @@ class ModsSettings(object):
             self.sync_ui()
             return False
         _set_whisper_hotkey(self.shortcut)
+        _features.update(self.features)
+        self.saved_features = dict(self.features)
         _set_enabled(self.enabled)
+        if not _features['presence_alerts']:
+            _presence.pending.clear()
+            _hide_popups(stop_sound=True)
         _banner_style = self.saved_style = self.style
         self.saved_shortcut, self.saved_enabled = self.shortcut, self.enabled
         self.error = False
@@ -634,8 +712,9 @@ class ModsSettings(object):
 
     def sync_ui(self):
         strings = _whisper_strings()
-        styles, banner_labels, preview_labels = _banner_styles()
+        styles, banner_labels, _ = _banner_styles()
         banner_strings = _localized_strings(banner_labels)
+        feature_strings = _battle_friend_strings()
         online_label, offline_label = _status_labels()
         caption = '...' if self.capturing else (self.shortcut or strings['settings_disabled'])
         if self.capturing and self.error == 'invalid':
@@ -649,9 +728,12 @@ class ModsSettings(object):
             'offlinePreviewLabel': strings['settings_offline_preview'], 'settingsLink': _MODS_SETTINGS_LINK,
             'bannerStyleLabel': banner_strings[0], 'bannerStyleLabels': banner_strings[1:],
             'bannerStyle': list(styles).index(self.style),
-            'bannerPreviewLabel': _localized_strings(preview_labels),
             'bannerOnlineLabel': online_label, 'bannerOfflineLabel': offline_label,
             'bannerPreviews': _banner_previews(self.style, styles[self.style], self.shortcut),
+            'contactsHeading': feature_strings.get('contacts', ''),
+            'battleHeading': feature_strings.get('in_battle', ''),
+            'featureOptions': [{'key': key, 'label': feature_strings.get(key, ''), 'value': self.features[key]}
+                               for key in _FEATURES] if feature_strings else [],
             'capturing': self.capturing, 'dirty': self.dirty})
 
     def on_change(self, value):
@@ -659,6 +741,11 @@ class ModsSettings(object):
         action = value.get('action')
         if action == 'enabled' and isinstance(value.get('value'), bool):
             self.enabled = value['value']
+        elif action == 'feature' and isinstance(value.get('key'), (str, type(u''))):
+            key = value['key']
+            if key in self.features and isinstance(value.get('value'), bool):
+                self._set_capturing(False)
+                self.features[key] = value['value']
         elif action == 'banner_style':
             index = value.get('index')
             styles = _banner_styles()[0]
@@ -750,7 +837,7 @@ class NotificationPlate(object):
         style = style or _banner_style
         self.online = online
         screen_width, screen_height = GUI.screenResolution()
-        self.scale = max(0.75, min(screen_height / 1080.0, 1.75))
+        self.scale = _banner_scale(screen_height)
         self.frame_time = shown_at
         self.entry_elapsed = 0.0
         self.expires_at = shown_at + _SHOW_DURATION
@@ -937,13 +1024,15 @@ class NotificationPlate(object):
                 self.whisper_bounds = (x + left, y + top, x + left + width, y + top + height)
             return
         text_x = x + round(self.text_inset)
-        text_y = y + round((self.height - self.text_height) / 2.0)
+        name_top, rule_top, status_top = _classic_text_rows(self.height, self.name_height,
+                                                           self.status.size[1], self.scale)
+        text_y = y + name_top
         self.name.position = (text_x, text_y, 0.1)
         if self.clan is not None:
             self.clan.position = (text_x + self.clan_offset,
                                   text_y + round((self.name_height - self.clan_height) / 2.0), 0.1)
-        self.status.position = (text_x, text_y + self.name_height + self.line_gap, 0.1)
-        self.rule.position = (text_x, text_y + self.name_height + round(7.0 * self.scale), 0.1)
+        self.status.position = (text_x, y + status_top, 0.1)
+        self.rule.position = (text_x, y + rule_top, 0.1)
         self.profile.position = (x + round(14.0 * self.scale),
                                  y + round((self.height - self.profile.size[1]) / 2.0), 0.1)
         if self.whisper is not None:
@@ -1140,6 +1229,8 @@ def _on_status_updated(user):
         return
     try:
         _presence.update(user, BigWorld.time())
+        if not _features['presence_alerts']:
+            _presence.pending.clear()
     except Exception:
         _log('status handler failed')
         traceback.print_exc()
@@ -1354,6 +1445,14 @@ def _tick():
     try:
         now = BigWorld.time()
         _update_preview(now)
+        if _battle_friends is not None and _battle_friends.view is not None:
+            if not BattleReplay.isPlaying():
+                _battle_friends.safe('battle HUD', _battle_friends.update, _battle_friends.view,
+                                     _enabled, None, _settings_open)
+            elif _replay_friend_sample:
+                replay = BattleReplay.g_replayCtrl
+                _battle_friends.safe('replay HUD', _battle_friends.update, _battle_friends.view,
+                                     _enabled, replay, _settings_open or replay.isTimeWarpInProgress)
         if not _enabled:
             return
         scene = _visible_scene()
@@ -1394,6 +1493,8 @@ def _tick():
         traceback.print_exc()
     finally:
         delay = 1.0 / 60.0 if _preview_popup is not None else (0.05 if _settings_open else 0.5)
+        if _battle_friends is not None and _battle_friends.view is not None:
+            delay = min(delay, 0.1)
         if _visible_popups:
             now = BigWorld.time()
             for popup in _visible_popups:
@@ -1433,6 +1534,26 @@ def _remove_battle_pm():
         uninstall()
 
 
+def _friend_accounts():
+    if not _roster_received:
+        return ()
+    return {user.getID() for user in _presence.users_storage.getList(FriendsFindCriteria()) if user.getID()}
+
+
+def _install_battle_friends():
+    global _battle_friends
+    try:
+        from gui.mods.tankmate_battle_friends import BattleFriends
+    except ImportError:
+        return
+    try:
+        _battle_friends = BattleFriends(BigWorld.time, _friend_accounts, getPlayerDatabaseID,
+                                        _battle_friend_strings, lambda: _features, _log)
+    except Exception:
+        _log('could not initialize battle friend highlights')
+        traceback.print_exc()
+
+
 def _set_enabled(enabled):
     global _enabled, _pressed_whisper, _whisper_hotkey_down
     if _enabled == enabled:
@@ -1455,6 +1576,7 @@ def _set_enabled(enabled):
 def init():
     global _callback, _original_register_component, _original_handle_key_event
     _load_settings()
+    _install_battle_friends()
     if _enabled:
         _install_battle_pm()
     _original_handle_key_event = game.handleKeyEvent
@@ -1472,9 +1594,12 @@ def init():
 
 
 def fini():
-    global _ui
+    global _ui, _battle_friends
     global _battle_page_ref, _callback, _scene, _pressed_whisper
     _remove_battle_pm()
+    if _battle_friends is not None:
+        _battle_friends.close()
+        _battle_friends = None
     if _ui is not None:
         _ui.welcomes.unregister('tankmate')
         _ui.settings.unregister(_MODS_SETTINGS_LINK)

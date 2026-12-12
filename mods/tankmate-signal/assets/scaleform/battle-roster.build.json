@@ -1,0 +1,8 @@
+{
+  "stock": "playersPanel.swf",
+  "base_swf_sha256": "44920310a1e97fbc6e10d1a5b2dd45952ccae42955262fb307553363f07f88b4",
+  "battle_swf_sha256": "80f5057452ad2e83fbd4df9edd6f628f6170a2c8dd56b9223d087edea9b130c6",
+  "extension_sha256": "05965d3488c3356253f8b0238f23dec9074bd44961ab612b38c07539de877d78",
+  "asset_sha256": "bf7bab5254791bdb6fa8d4c9997bb3aefffde3d5e4f692324594aaabd409e5f9",
+  "compiler": "FFDec 26.5.0"
+}

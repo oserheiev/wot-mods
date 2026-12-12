@@ -6,7 +6,8 @@ import unittest
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 from tools.verify_package import (
-    ASSETS, BANNER_ART, BANNER_STYLES, BANNER_TEXT_NAMES, BANNER_TEXT_SIZES, BATTLE_UI, LABELS, MANIFEST,
+    ASSETS, BANNER_ART, BANNER_STYLES, BANNER_TEXT_NAMES, BANNER_TEXT_SIZES, BATTLE_FRIEND_LABELS,
+    BATTLE_FRIEND_MOVIES, BATTLE_UI, LABELS, MANIFEST,
     SETTINGS_UI, TEXTURES, WELCOME_UI, verify_package,
 )
 
@@ -34,6 +35,9 @@ class PackageTests(unittest.TestCase):
             BATTLE_UI: SCALEFORM_ASSETS / "battle-messenger.swf",
             TEXTURES + BANNER_STYLES.name: BANNER_STYLES,
             TEXTURES + LABELS.name: LABELS,
+            TEXTURES + BATTLE_FRIEND_LABELS.name: BATTLE_FRIEND_LABELS,
+            **{name: SCALEFORM_ASSETS / (stem + ".swf")
+               for name, (stem, _, _) in BATTLE_FRIEND_MOVIES.items()},
         }
         caption_sizes = {stem: [72, 26] for stem in sorted(BANNER_TEXT_NAMES)}
         with ZipFile(self.package, "w", compression=compression, compresslevel=0) as archive:

@@ -47,7 +47,8 @@ def main():
         text = source.read_text(encoding="utf-8")
         imports = "\n".join("   import " + name + ";" for name in (
             "flash.display.Sprite", "flash.events.Event", "flash.text.TextField", "flash.text.TextFormat",
-            "flash.utils.getDefinitionByName", "scaleform.clik.events.IndexEvent",
+            "flash.geom.ColorTransform", "flash.geom.Rectangle", "flash.utils.getDefinitionByName",
+            "scaleform.clik.events.IndexEvent",
             "scaleform.clik.data.DataProvider", "scaleform.clik.events.ButtonEvent", "scaleform.clik.events.ListEvent",
             "net.wg.data.constants.Linkages", "net.wg.gui.components.controls.SoundButtonEx",
             "net.wg.gui.components.controls.DropdownMenu",
