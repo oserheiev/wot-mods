@@ -75,16 +75,20 @@ class WelcomeTests(unittest.TestCase):
         self.assertFalse(self.mod._welcome_read)
         self.mod.SystemMessages.pushMessage.assert_called_once()
 
-    def test_preview_uses_current_or_disabled_binding_and_locale_fallback(self):
+    def test_preview_uses_field_comms_and_current_or_disabled_binding(self):
         self.mod.getClientLanguage.return_value = 'unknown'
         self.mod.ResMgr.isFile.side_effect = lambda path: '-en-' in path
         self.mod._set_whisper_hotkey('ALT+T')
         payload = self.mod._welcome_payload()
         self.assertIn('Alt+T', payload['message'])
-        self.assertEqual(payload['shortcut'], 'Alt+T')
         self.assertEqual(payload['contactsTitle'], 'Alerts and messages')
-        self.assertTrue(payload['buttonImage'].endswith('whisper-en-ready.png'))
+        self.assertTrue(payload['contactBanner']['images'][0]['path'].endswith('plate-comms-online.png'))
+        action = next(layer for layer in payload['contactBanner']['images'] if layer.get('role') == 'whisper')
+        self.assertIn('text-en-ready', action['path'])
+        hint = next(label for label in payload['contactBanner']['labels'] if label['role'] == 'whisperHotkey')
+        self.assertEqual(hint['text'], 'Alt+T')
         self.mod._set_whisper_hotkey('')
         payload = self.mod._welcome_payload()
-        self.assertEqual(payload['shortcut'], '')
+        hint = next(label for label in payload['contactBanner']['labels'] if label['role'] == 'whisperHotkey')
+        self.assertEqual(hint['text'], '')
         self.assertNotIn('press', payload['message'])

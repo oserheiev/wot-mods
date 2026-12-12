@@ -164,7 +164,12 @@ function Write-BannerTextTexture([string] $Text, [string] $Path, [Drawing.Color]
                     [Runtime.InteropServices.Marshal]::Copy($ink, 0, $inkBits.Scan0, $ink.Length)
                 } finally { $texture.UnlockBits($inkBits) }
                 $texture.Save($Path, [Drawing.Imaging.ImageFormat]::Png)
-                return @($texture.Width, $texture.Height)
+                # The crop drops each caption's own ascent and descent, so keep the
+                # baseline row to let styles align every locale to the same text line.
+                $family = $font.FontFamily
+                $ascent = $family.GetCellAscent($fontStyle) * $font.Size / $family.GetEmHeight($fontStyle)
+                $baseline = [int][Math]::Round($padding + $ascent - ($top - 1))
+                return @($texture.Width, $texture.Height, $baseline)
             } finally { $texture.Dispose() }
         } finally { $bitmap.Dispose() }
     } finally {

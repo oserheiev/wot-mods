@@ -113,9 +113,11 @@ def verify_banner_text(archive):
     if not isinstance(sizes, dict) or sizes.keys() != BANNER_TEXT_NAMES:
         raise ValueError("Banner text sizes must include every localized caption")
     for stem, dimensions in sizes.items():
-        if (not isinstance(dimensions, list) or len(dimensions) != 2
-                or any(type(value) is not int or value <= 0 for value in dimensions)):
+        if (not isinstance(dimensions, list) or len(dimensions) != 3
+                or any(type(value) is not int or value <= 0 for value in dimensions)
+                or dimensions[2] > dimensions[1]):
             raise ValueError("Invalid banner text size for " + stem)
+        dimensions = dimensions[:2]
         with archive.open(f"{TEXTURES}{stem}.png") as texture:
             texture.seek(8)
             length, chunk, width, height, depth, color = struct.unpack(">I4sIIBB", texture.read(18))
@@ -182,7 +184,7 @@ def verify_package(path):
         except (zlib.error, struct.error):
             raise ValueError("Invalid welcome UI SWF")
         if len(body) + 8 != size or not all(name in body for name in (
-                b"TankmateWelcomeUI", b"as_setTankmateWelcome", b"plate.png", b"shortcut-keycap.png",
+                b"TankmateWelcomeUI", b"as_setTankmateWelcome", b"contactBanner", b"bannerFont",
                 b"tankmateBack", b"nextLabel", b"onBtnClick")):
             raise ValueError("Welcome UI does not provide the two-page native welcome")
 

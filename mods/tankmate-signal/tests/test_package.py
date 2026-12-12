@@ -39,7 +39,7 @@ class PackageTests(unittest.TestCase):
             **{name: SCALEFORM_ASSETS / (stem + ".swf")
                for name, (stem, _, _) in BATTLE_FRIEND_MOVIES.items()},
         }
-        caption_sizes = {stem: [72, 26] for stem in sorted(BANNER_TEXT_NAMES)}
+        caption_sizes = {stem: [72, 26, 20] for stem in sorted(BANNER_TEXT_NAMES)}
         with ZipFile(self.package, "w", compression=compression, compresslevel=0) as archive:
             archive.writestr(MANIFEST, "<root><id>local.friendpresence.probe</id>"
                              "<name>Tankmate Signal</name><version>1.2.3</version></root>")
@@ -60,7 +60,7 @@ class PackageTests(unittest.TestCase):
                 elif name == BANNER_TEXT_SIZES:
                     content = json.dumps(caption_sizes)
                 elif (stem := Path(name).stem) in caption_sizes:
-                    width, height = caption_sizes[stem]
+                    width, height, _ = caption_sizes[stem]
                     png_width = width - 1 if name == wrong_dimensions else width
                     content += struct.pack(">I4sIIBB", 13, b"IHDR", png_width, height, 8, 6)
                 elif name in source_assets and not (name == WELCOME_UI and invalid_welcome):

@@ -49,8 +49,9 @@ class ModsSettingsTests(unittest.TestCase):
     def test_banner_options_and_config_fallback(self):
         self.panel.sync_ui()
         payload = self.window.flashObject.as_setTankmateSettings.call_args.args[0]
-        self.assertEqual(len(set(payload["bannerStyleLabels"])), 8)
+        self.assertEqual(len(set(payload["bannerStyleLabels"])), 9)
         self.assertEqual(payload["bannerStyleLabels"][1], "Service alert")
+        self.assertEqual(payload["bannerStyleLabels"][-1], "Field comms")
         self.assertEqual(payload["bannerStyle"], 0)
         locales = json.loads((TRANSLATIONS / "status-labels.json").read_text(encoding="utf-8"))
         for locale in locales:
@@ -59,10 +60,10 @@ class ModsSettingsTests(unittest.TestCase):
                 self.panel.sync_ui()
                 localized = self.window.flashObject.as_setTankmateSettings.call_args.args[0]
                 labels = localized["bannerStyleLabels"]
-                self.assertEqual(len(set(labels)), 8)
+                self.assertEqual(len(set(labels)), 9)
                 self.assertTrue(all(label and not label[0].isdigit() for label in labels))
                 self.assertTrue(localized["bannerSizeLabel"])
-        for invalid in (-1, 8, True, 2.5, "2", None):
+        for invalid in (-1, 9, True, 2.5, "2", None):
             self.panel.on_change({"action": "banner_style", "index": invalid})
             self.assertFalse(self.panel.dirty)
         self.path.parent.mkdir()
@@ -70,6 +71,10 @@ class ModsSettingsTests(unittest.TestCase):
             self.path.write_text(json.dumps({"banner_style": invalid}))
             self.mod._load_settings()
             self.assertEqual(self.mod._banner_style, "classic")
+        self.panel.on_change({"action": "banner_style", "index": 8})
+        self.assertTrue(self.panel.apply())
+        self.mod._load_settings()
+        self.assertEqual(self.mod._banner_style, "comms")
 
     def test_battle_switches_stage_independently_and_persist_only_on_apply(self):
         self.path.parent.mkdir()
@@ -279,6 +284,22 @@ class ModsSettingsTests(unittest.TestCase):
                 asset = status["path"].split("/")[-1][:-4]
                 texture_width, _ = self.mod._banner_text_sizes[asset]
                 self.assertAlmostEqual(status["x"] + status["width"] / texture_width, name["x"])
+
+    def test_field_comms_status_text_centers_on_the_baked_indicator_dot(self):
+        # Captions are cropped to their ink, so a descender ("мережі") and a
+        # descender-free word ("Online") have different baselines in the texture.
+        design = dict(self.mod._banner_styles()[0]["comms"]["online"])
+        del design["action"]  # only the status caption is under test
+        self.mod._banner_text_sizes = {"text-uk-online-a1ee78": [149, 37, 29],
+                                       "text-en-online-a1ee78": [104, 29, 27]}
+        for language in ("uk", "en"):
+            with self.subTest(language=language):
+                self.mod.getClientLanguage.return_value = language
+                sample = self.mod._styled_banner_sample("comms", "online", design, "SteelFox", "", "Ctrl+T")
+                status = next(layer for layer in sample["images"] if layer.get("role") == "friendStatus")
+                width, height, baseline = self.mod._banner_text_sizes["text-%s-online-a1ee78" % language]
+                cap_center = status["y"] + (baseline - self.mod._CAPTION_CAP_HEIGHT / 2.0) * status["height"] / height
+                self.assertAlmostEqual(cap_center, design["statusCenterY"])
 
     def test_long_localized_caption_keeps_its_height_where_the_slot_allows(self):
         self.mod.getClientLanguage.return_value = "fi"
