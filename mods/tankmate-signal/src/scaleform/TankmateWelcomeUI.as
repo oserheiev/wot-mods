@@ -239,7 +239,12 @@
             this.welcomeText(data.headings[i], positions[i] + 94, 344, i == 0 ? 400 : 420, 112, 44, true);
             var bodyWidth:Number = i == 0 ? 470 : 490;
             var body:TextField = this.welcomeText(bodies[i], positions[i] + 20, 458, bodyWidth, 220, 39);
-            if(i == 1)
+            if(i == 0 && data.friends)
+            {
+               body.autoSize = "left";
+               this.welcomeText(data.friends, body.x, body.y + body.height + 16, bodyWidth, 170, 34);
+            }
+            else if(i == 1)
             {
                body.autoSize = "left";
                this.welcomeText(data.battle, body.x, body.y + body.height + 16, bodyWidth, 132, 34);

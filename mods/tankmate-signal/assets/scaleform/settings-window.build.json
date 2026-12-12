@@ -1,6 +1,6 @@
 {
   "base_swf_sha256": "24dd87ff9b505cb42b854140276b246f853747e0b6619d7be11bb14f4c5d5019",
-  "extension_sha256": "f57c1023d8956938f686ae6e682fb0af3479b4edb5a3865edf253c28516de4fb",
-  "asset_sha256": "3810b26b04065646f4a4b75d6c0d9817f0a62f8203e2849de74fb9c86d62ae64",
+  "extension_sha256": "8bfa0a50daa7542aa84b36c83565ed42d76e0ccb610bdaf0ef02f768db3358cc",
+  "asset_sha256": "c590b74dcb32ad0106dbcb11f933157c1ad123130b72ff16b218fe39e2a4c1cc",
   "compiler": "FFDec 26.5.0"
 }

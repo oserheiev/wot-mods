@@ -1,6 +1,6 @@
 # Tankmate Signal
 
-A World of Tanks mod for friend presence alerts in the hangar and during battle.
+A World of Tanks mod for friend presence alerts and highlighting friends in Random Battles.
 
 Tankmate Signal shows a plate and plays a chime when a friend comes online or goes offline. Status labels follow the game language. Online is green and offline is red. The initial friends list loads silently. Up to three plates appear at once, with later changes waiting for a slot. Diagnostic messages appear in the game log under `[TankmateSignal]`.
 
@@ -12,6 +12,14 @@ The Classic notification uses an angular panel with a profile silhouette, colore
 
 The button and message follow the current game language, with English as a fallback. The message asks to play in a Platoon and mentions that you are in battle when sent during battle.
 
+## Friends in battle
+
+In Standard, Encounter, and Assault Random Battles, a friend outside your Platoon is turquoise on your team and pink on the opposing team. The colors appear in the team lists, on the markers and health bars above vehicles, and on visible minimap markers. Aiming at a friend uses their color for the stock vehicle outline. Friends who join your Dynamic Platoon take the stock Platoon colors. If they leave, their friend color returns.
+
+When at least one friend outside your Platoon is in the battle, a silent notice appears below the countdown without naming players. It stays through the countdown and disappears at battle start once it has been visible for at least 10 seconds. If the countdown is too short or the HUD is hidden, the notice can stay after battle start to complete its visible time. The notice can appear alongside the WWII Facts card.
+
+To preview the announcement and colors in a replay, close the game and set `"replay_friend_sample": true` in `mods/configs/tankmate_signal.json`. In a supported replay the mod highlights up to three recorded players on each team outside your Platoon. Remove the flag or set it to `false` to turn off the demonstration. Live battles use your friends list.
+
 ## Private messages in battle
 
 The **Battle** tab shows the normal chat feed and private messages labeled with both nicknames, such as `[PM] Alex > Shket2022`. Open private chats also have their own tabs. An incoming PM marks its tab unread without changing who receives your current draft. Extra tabs are available through the overflow button.
@@ -22,11 +30,13 @@ Open chats, game-retained history, and unsent drafts follow you between the Gara
 
 ## Welcome and settings
 
-On first launch, the classic native welcome explains the alerts, shows the existing banner, and displays your current message shortcut. It opens when the Garage has focus. **Got it** saves acknowledgement. **X** or **Esc** defers it until the next launch. When Frontline is also installed and both welcomes are due, they open one at a time. The welcome, Settings labels, alerts, and messages follow the client language across all 25 supported locales, with English as the fallback.
+On first launch, the classic native welcome explains the alerts and battle highlights, shows the existing banner, and displays your current message shortcut. It opens when the Garage has focus. **Got it** saves acknowledgement. **X** or **Esc** defers it until the next launch. When Frontline is also installed and both welcomes are due, they open one at a time. The welcome, Settings labels, alerts, and messages follow the client language across all 25 supported locales, with English as the fallback.
 
 Open **Settings → Mods → Tankmate Signal**. Click **Message hotkey**, then press a key combination. Press **Backspace** or **Delete** while capturing to disable the shortcut, or **Esc** to cancel capture. Click the game's **Apply** or **OK** button to save and activate changes. Closing the window without applying discards your edits.
 
-**Enable Tankmate Signal** is on by default. Turning it off stops presence alerts and their chimes, the message hotkey, custom battle private-message controls, and the automatic welcome. Turning it back on takes a fresh, silent friends-list snapshot.
+**Enable Tankmate Signal** is on by default. Turning it off stops presence alerts and their chimes, the message hotkey, custom battle private-message controls, battle friend highlights and announcements, and the automatic welcome. Turning it back on takes a fresh, silent friends-list snapshot.
+
+The **Contacts** group controls online and offline alerts and the message hotkey. The **In battle** group controls the battle-start announcement, highlights in the team lists, and a single switch for vehicle markers, minimap markers, and friend outlines. All four switches are on by default. From older configurations, turning off either markers or outlines leaves the combined switch off. The style and both previews share the **Banner style** group below.
 
 **Banner style** offers the Classic panel and nine additional designs. The arrows beside the two previews cycle through the styles. The name and position above the previews update immediately, along with your nickname, clan tag and pending shortcut on the cards. The selected style applies to new presence alerts after **Apply** or **OK**. **Preview online** and **Preview offline** show the sample on the HUD without applying changes. All previews are silent and available while the mod is disabled. The online sample's message area is passive.
 
@@ -94,6 +104,14 @@ python -B mods/tankmate-signal/tools/build_battle_messenger_ui.py --game-root $g
 ```
 
 In a live battle, verify inline PMs, the picker and roster menu, the recipient displayed when pressing Enter, unread tabs, draft retention, and returning to the Garage. Also try with match chat disabled and with a PM arriving while a team draft is open. Replays have no live PM tabs.
+
+Rebuild the team-list and vehicle-marker movies and their companion checksums after changing their extensions:
+
+```powershell
+python -B mods/tankmate-signal/tools/build_battle_friend_ui.py --game-root $gameRoot --ffdec 'C:\Tools\ffdec'
+```
+
+In a live Random Battle, check a friend on each team, joining and leaving a Dynamic Platoon, undetected and spotted enemies on the minimap, and the outline while switching aim to another enemy. Check the countdown notice with and without WWII Facts, with a hidden HUD, and with a shortened countdown. In Settings, exercise each of the four switches with Apply, OK and Cancel and check persistence after restarting.
 
 ## Release from main
 

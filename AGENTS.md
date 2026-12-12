@@ -17,7 +17,8 @@ Tankmate Signal lives under `mods/tankmate-signal/`. Read its `README.md` for cu
 ## Required UI for every mod
 
 - Every mod must include an in-game welcome window. Keep it up to date whenever the mod's behavior, controls, or settings change, so it explains what the mod does and how to use it. Make it available again from the mod's settings in the Garage.
-- Every mod must provide a native in-game panel under **Settings → Mods** with controls for its gameplay and presentation tweaks. Keep the controls, defaults, help text, and translations current. **Apply** and **OK** save changes, and **Cancel** discards pending edits.
+- Every mod must provide a native in-game panel under **Settings → Mods** with controls for its gameplay and presentation tweaks. Keep the controls, defaults, help text, and translations current. **Apply** saves changes and keeps the selected tab, mod, and subsection open. **OK** saves and closes. **Cancel** discards pending edits.
+- Aim for the decisions WoT/Wargaming developers would make in the same part of the client. Start from the closest stock screen and follow its layout, hierarchy, components, typography, spacing, tooltips, and interaction patterns. For settings, group related rows in labeled native sections and follow the stock placement of controls and contextual help. Check the result in the installed client.
 
 ## Runtime compatibility
 
@@ -47,7 +48,7 @@ Keep tests focused on meaningful behavior: notification ordering and lifecycle, 
 
 ## Native Settings and welcome UI
 
-Tankmate Signal's panel includes an enable switch, the message hotkey, silent online and offline previews, and a Garage action to reopen the welcome. Frontline provides an enable switch, check distance, and line style. WWII Facts provides an enable switch and card size. See each mod's README for its current defaults and welcome behavior.
+Tankmate Signal's panel groups notifications and the message hotkey, battle highlights, and banner style with silent online and offline previews. It also includes a master switch and a Garage action to reopen the welcome. Frontline provides an enable switch, check distance, and line style. WWII Facts provides an enable switch and card size. See each mod's README for its current defaults and welcome behavior.
 
 Changes to the ActionScript require rebuilding and committing both the SWF and its companion checksum metadata:
 

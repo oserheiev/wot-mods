@@ -25,7 +25,7 @@ function Publish-Package([string] $Staging, [string] $Destination) {
     }
 }
 
-function Test-BattleMessengerCompatibility([string] $GameRoot, [string] $MetadataPath) {
+function Test-BattleMovieCompatibility([string] $GameRoot, [string] $MetadataPath, [string] $StockMovie, [string] $Builder) {
     $packageDirectory = Join-Path $GameRoot 'res/packages'
     if (-not (Test-Path -LiteralPath $packageDirectory -PathType Container)) {
         return  # The release builder has only the Python runtime.
@@ -33,7 +33,7 @@ function Test-BattleMessengerCompatibility([string] $GameRoot, [string] $Metadat
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $metadata = Get-Content -LiteralPath $MetadataPath -Raw | ConvertFrom-Json
     $expected = @{
-        'gui/flash/battleMessenger.swf' = $metadata.base_swf_sha256
+        "gui/flash/$StockMovie" = $metadata.base_swf_sha256
         'gui/flash/battle.swf' = $metadata.battle_swf_sha256
     }
     foreach ($packageFile in (Get-ChildItem -LiteralPath $packageDirectory -Filter 'gui*.pkg' -File | Sort-Object Name)) {
@@ -49,7 +49,7 @@ function Test-BattleMessengerCompatibility([string] $GameRoot, [string] $Metadat
                     $stream.Dispose()
                 }
                 if ($hash -ne $expected[$name]) {
-                    throw "The installed $name changed. Rebuild it with mods/tankmate-signal/tools/build_battle_messenger_ui.py before packaging."
+                    throw "The installed $name changed. Rebuild it with mods/tankmate-signal/tools/$Builder before packaging."
                 }
                 $expected.Remove($name)
             }
@@ -58,7 +58,7 @@ function Test-BattleMessengerCompatibility([string] $GameRoot, [string] $Metadat
         }
     }
     if ($expected.Count) {
-        throw 'Could not locate the native battle messenger in the installed client packages.'
+        throw "Could not locate the native $StockMovie or battle.swf in the installed client packages."
     }
 }
 
@@ -350,7 +350,9 @@ $pythonDll = (Get-Item -LiteralPath $pythonDll).FullName
 $pythonSources = Join-Path $PSScriptRoot 'src/python'
 $translations = Join-Path $PSScriptRoot 'src/translations'
 $scaleformAssets = Join-Path $PSScriptRoot 'assets/scaleform'
-Test-BattleMessengerCompatibility $GameRoot (Join-Path $scaleformAssets 'battle-messenger.build.json')
+Test-BattleMovieCompatibility $GameRoot (Join-Path $scaleformAssets 'battle-messenger.build.json') 'battleMessenger.swf' 'build_battle_messenger_ui.py'
+Test-BattleMovieCompatibility $GameRoot (Join-Path $scaleformAssets 'battle-roster.build.json') 'playersPanel.swf' 'build_battle_friend_ui.py'
+Test-BattleMovieCompatibility $GameRoot (Join-Path $scaleformAssets 'battle-vehicle-markers.build.json') 'battleVehicleMarkersApp.swf' 'build_battle_friend_ui.py'
 $version = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'VERSION')).Trim()
 if ($version -cnotmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') {
     throw "VERSION must contain a major.minor.patch version."
@@ -381,6 +383,7 @@ if (-not ('WotmodBuilder' -as [type])) {
 
 $bytecode = [IO.Path]::GetTempFileName()
 $battlePmBytecode = [IO.Path]::GetTempFileName()
+$battleFriendBytecode = [IO.Path]::GetTempFileName()
 $modUiBytecode = [IO.Path]::GetTempFileName()
 $statusImages = [ordered]@{}
 $textureRoot = 'res/gui/maps/icons/tankmate_signal'
@@ -465,6 +468,8 @@ try {
     $bytecodeLiteral = ConvertTo-PythonPathLiteral $bytecode
     $battlePmSourceLiteral = ConvertTo-PythonPathLiteral (Join-Path $pythonSources 'tankmate_battle_pm.py')
     $battlePmBytecodeLiteral = ConvertTo-PythonPathLiteral $battlePmBytecode
+    $battleFriendSourceLiteral = ConvertTo-PythonPathLiteral (Join-Path $pythonSources 'tankmate_battle_friends.py')
+    $battleFriendBytecodeLiteral = ConvertTo-PythonPathLiteral $battleFriendBytecode
     $modUiSourceLiteral = ConvertTo-PythonPathLiteral (Join-Path $PSScriptRoot '../../shared/mod-ui/mod_ui.py')
     $modUiBytecodeLiteral = ConvertTo-PythonPathLiteral $modUiBytecode
     [WotmodBuilder]::Run($pythonDll, @"
@@ -474,6 +479,7 @@ import marshal
 for source_path, bytecode_path, module in (
         (u$sourceLiteral, u$bytecodeLiteral, '$moduleName.py'),
         (u$battlePmSourceLiteral, u$battlePmBytecodeLiteral, 'tankmate_battle_pm.py'),
+        (u$battleFriendSourceLiteral, u$battleFriendBytecodeLiteral, 'tankmate_battle_friends.py'),
         (u$modUiSourceLiteral, u$modUiBytecodeLiteral, 'tankmate_mod_ui.py')):
     with open(source_path, 'rb') as source:
         code = compile(source.read().replace('\r\n', '\n'), module, 'exec')
@@ -493,13 +499,17 @@ for source_path, bytecode_path, module in (
     $assets = [ordered]@{
         "res/scripts/client/gui/mods/$moduleName.pyc" = $bytecode
         "res/scripts/client/gui/mods/tankmate_battle_pm.pyc" = $battlePmBytecode
+        "res/scripts/client/gui/mods/tankmate_battle_friends.pyc" = $battleFriendBytecode
         "res/scripts/client/gui/mods/tankmate_mod_ui.pyc" = $modUiBytecode
         "$textureRoot/status-labels.json" = $statusLabelsPath
         "$textureRoot/whisper-labels.json" = $whisperLabelsPath
         "$textureRoot/banner-styles.json" = $bannerStylesPath
+        "$textureRoot/battle-friend-labels.json" = (Join-Path $translations 'battle-friend-labels.json')
         "res/gui/flash/tankmateSettings.swf" = (Join-Path $scaleformAssets 'settings-window.swf')
         "res/gui/flash/tankmateWelcome.swf" = (Join-Path $scaleformAssets 'welcome-dialog.swf')
         "res/gui/flash/battleMessenger.swf" = (Join-Path $scaleformAssets 'battle-messenger.swf')
+        "res/gui/flash/playersPanel.swf" = (Join-Path $scaleformAssets 'battle-roster.swf')
+        "res/gui/flash/battleVehicleMarkersApp.swf" = (Join-Path $scaleformAssets 'battle-vehicle-markers.swf')
         "res/system/fonts/tankmate_banner.font" = (Join-Path $PSScriptRoot 'assets/fonts/tankmate_banner.font')
         "res/system/fonts/tankmate_banner_bold.font" = (Join-Path $PSScriptRoot 'assets/fonts/tankmate_banner_bold.font')
         "$textureRoot/welcome-labels.json" = (Join-Path $translations 'welcome-labels.json')
@@ -539,7 +549,7 @@ for source_path, bytecode_path, module in (
             [Text.UTF8Encoding]::new($false))
     }
 } finally {
-    foreach ($temporaryFile in (@($bytecode, $battlePmBytecode, $modUiBytecode, $buildStaging, $installStaging) + @($statusImages.Values))) {
+    foreach ($temporaryFile in (@($bytecode, $battlePmBytecode, $battleFriendBytecode, $modUiBytecode, $buildStaging, $installStaging) + @($statusImages.Values))) {
         if ($temporaryFile -and (Test-Path -LiteralPath $temporaryFile)) {
             Remove-Item -LiteralPath $temporaryFile
         }

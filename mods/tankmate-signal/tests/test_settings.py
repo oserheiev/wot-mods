@@ -70,6 +70,68 @@ class ModsSettingsTests(unittest.TestCase):
             self.mod._load_settings()
             self.assertEqual(self.mod._banner_style, "classic")
 
+    def test_battle_switches_stage_independently_and_persist_only_on_apply(self):
+        self.path.parent.mkdir()
+        self.path.write_text(json.dumps({"whisper_hotkey": "CTRL+T", "other": 9}))
+        self.mod._load_settings()
+        self.panel.sync_ui()
+        state = self.window.flashObject.as_setTankmateSettings.call_args.args[0]
+        self.assertEqual((state['contactsHeading'], state['battleHeading']), ('Contacts', 'In battle'))
+        self.assertEqual([option['key'] for option in state['featureOptions']], [
+            'presence_alerts', 'battle_announcement', 'roster_highlight', 'battle_vehicle_highlight',
+        ])
+        self.panel.on_change({"action": "feature", "key": "battle_vehicle_highlight", "value": False})
+        self.assertTrue(self.panel.dirty)
+        self.assertTrue(self.mod._features["battle_vehicle_highlight"])
+        self.panel.close()
+        self.assertNotIn("battle_vehicle_highlight", json.loads(self.path.read_text()))
+
+        panel = self.mod.ModsSettings(self.window)
+        panel.on_change({"action": "feature", "key": "presence_alerts", "value": False})
+        self.assertTrue(panel.apply())
+        self.assertFalse(panel.dirty)
+        self.mod._load_settings()
+        self.assertFalse(self.mod._features["presence_alerts"])
+        self.assertTrue(self.mod._features["battle_vehicle_highlight"])
+        self.assertTrue(self.mod._features["battle_announcement"])
+        self.assertEqual(json.loads(self.path.read_text())["other"], 9)
+
+    def test_combined_vehicle_highlight_preserves_legacy_opt_out_until_changed(self):
+        self.path.parent.mkdir()
+        for legacy_key in ("battle_markers", "enemy_outline"):
+            self.path.write_text(json.dumps({legacy_key: False}))
+            self.mod._load_settings()
+            self.assertFalse(self.mod._features["battle_vehicle_highlight"])
+        panel = self.mod.ModsSettings(self.window)
+        panel.on_change({"action": "feature", "key": "battle_vehicle_highlight", "value": True})
+        self.assertTrue(panel.apply())
+        self.mod._load_settings()
+        self.assertTrue(self.mod._features["battle_vehicle_highlight"])
+
+    def test_classic_inline_status_and_divider_follow_the_hud_in_both_states(self):
+        class Panel(SimpleNamespace):
+            @property
+            def width(self):
+                return self.size[0]
+
+            @property
+            def height(self):
+                return self.size[1]
+
+        self.mod.GUI.Simple = Mock(side_effect=lambda path: Panel(textureName=path, addChild=Mock()))
+        self.mod.GUI.Simple.eHAnchor = SimpleNamespace(LEFT=1)
+        self.mod.GUI.Simple.eVAnchor = SimpleNamespace(TOP=1)
+        for online in (True, False):
+            with self.subTest(online=online):
+                hud = self.mod.NotificationPlate("Example", online, 0, clan_tag="CLAN", preview=True)
+                hud.move((-1.0, 1.0, 0.0), 1.0)
+                sample = self.mod._classic_banner_sample(online, "Example", "[CLAN]", "Ctrl+T")
+                self.assertEqual((sample["width"], sample["height"]), (hud.width, hud.height))
+                for component in (hud.profile, hud.status, hud.rule):
+                    image = next(layer for layer in sample["images"] if layer["path"] == component.textureName)
+                    self.assertEqual((image["x"], image["y"]), component.position[:2])
+                self.assertEqual((sample["labels"][0]["x"], sample["labels"][0]["y"]), hud.name.position[:2])
+
     def test_enabled_defaults_on_and_accepts_only_boolean_config(self):
         self.path.parent.mkdir()
         for value, expected in ((None, True), ("false", True), (False, False), (True, True)):

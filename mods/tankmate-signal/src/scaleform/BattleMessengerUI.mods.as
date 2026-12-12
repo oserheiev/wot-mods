@@ -58,8 +58,199 @@
          }
       }
 
+      private var tankmateFriendNotice:Sprite;
+      private var tankmateFriendNoticeText:TextField;
+      private var tankmateMinimapTints:Dictionary = new Dictionary(true);
+      private var tankmateNoticeY:Number = 204;
+
+      private function tankmateBattlePage() : BaseBattlePage
+      {
+         var node:DisplayObject = parent;
+         while(node != null)
+         {
+            if(node is BaseBattlePage)
+            {
+               return node as BaseBattlePage;
+            }
+            node = node.parent;
+         }
+         return null;
+      }
+
+      public function as_updateTankmateFriendNotice(message:String) : Boolean
+      {
+         var page:BaseBattlePage = this.tankmateBattlePage();
+         if(message == "" || page == null || page.stage == null || !page.visible)
+         {
+            if(this.tankmateFriendNotice != null)
+            {
+               this.tankmateFriendNotice.visible = false;
+            }
+            return false;
+         }
+         if(this.tankmateFriendNotice == null)
+         {
+            this.tankmateFriendNotice = new Sprite();
+            this.tankmateFriendNotice.mouseEnabled = this.tankmateFriendNotice.mouseChildren = false;
+            this.tankmateFriendNoticeText = this.tankmateText(350,22,TANKMATE_TEXT);
+            var noticeFormat:TextFormat = this.tankmateFriendNoticeText.defaultTextFormat;
+            noticeFormat.size = 15;
+            this.tankmateFriendNoticeText.defaultTextFormat = noticeFormat;
+            this.tankmateFriendNoticeText.autoSize = "left";
+            this.tankmateFriendNotice.addChild(this.tankmateFriendNoticeText);
+            page.addChild(this.tankmateFriendNotice);
+         }
+         if(this.tankmateFriendNoticeText.text != message)
+         {
+            this.drawTankmateFriendNotice(message);
+         }
+         var timer:DisplayObject = page.prebattleTimer as DisplayObject;
+         if(timer != null && timer.visible)
+         {
+            this.tankmateNoticeY = Math.max(204,Math.min(250,timer.getBounds(page).bottom + 8));
+         }
+         var mid:Point = page.globalToLocal(new Point(page.stage.stageWidth / 2,0));
+         this.tankmateFriendNotice.x = Math.round(mid.x - this.tankmateFriendNotice.width / 2);
+         this.tankmateFriendNotice.y = Math.round(this.tankmateNoticeY);
+         this.tankmateFriendNotice.visible = true;
+         return true;
+      }
+
+      private function drawTankmateFriendNotice(message:String) : void
+      {
+         var caption:TextField = this.tankmateFriendNoticeText;
+         caption.text = message;
+
+         var wingWidth:int = 82;
+         var gap:int = 7;
+         var corner:int = 12;
+         var height:int = 32;
+         var middle:int = height / 2;
+         var left:int = wingWidth + gap;
+         var iconWidth:int = 21;
+         var iconGap:int = 9;
+         var contentWidth:Number = iconWidth + iconGap + caption.width;
+         var width:Number = Math.max(150,contentWidth + 2 * (corner + 6));
+         var right:Number = left + width;
+         var contentX:Number = left + Math.round((width - contentWidth) / 2);
+         caption.x = contentX + iconWidth + iconGap;
+         caption.y = Math.round((height - caption.height) / 2);
+
+         var art:Graphics = this.tankmateFriendNotice.graphics;
+         art.clear();
+         art.beginFill(0x1E2018,0.94);
+         art.moveTo(left,middle);
+         art.lineTo(left + corner,0);
+         art.lineTo(right - corner,0);
+         art.lineTo(right,middle);
+         art.lineTo(right - corner,height);
+         art.lineTo(left + corner,height);
+         art.lineTo(left,middle);
+         art.endFill();
+
+         art.beginFill(0xB99D65,0.9);
+         art.drawRect(left + corner + 3,0,width - 2 * (corner + 3),1);
+         art.endFill();
+
+         var gradient:Matrix = new Matrix();
+         gradient.createGradientBox(wingWidth,1,0,0,middle);
+         art.beginGradientFill(GradientType.LINEAR,[0xD5C399,0xD5C399],[0,0.85],[0,255],gradient);
+         art.drawRect(0,middle,wingWidth,1);
+         art.endFill();
+         gradient.createGradientBox(wingWidth,1,0,right + gap,middle);
+         art.beginGradientFill(GradientType.LINEAR,[0xD5C399,0xD5C399],[0.85,0],[0,255],gradient);
+         art.drawRect(right + gap,middle,wingWidth,1);
+         art.endFill();
+
+         art.beginFill(0xBDAD87);
+         art.drawCircle(contentX + 15,11,3);
+         art.moveTo(contentX + 10,20);
+         art.curveTo(contentX + 10,14,contentX + 15,14);
+         art.curveTo(contentX + 20,14,contentX + 20,20);
+         art.lineTo(contentX + 20,22);
+         art.lineTo(contentX + 10,22);
+         art.lineTo(contentX + 10,20);
+         art.endFill();
+
+         art.beginFill(0xE2D2A9);
+         art.drawCircle(contentX + 6,10,3.5);
+         art.moveTo(contentX,21);
+         art.curveTo(contentX,14,contentX + 6,14);
+         art.curveTo(contentX + 12,14,contentX + 12,21);
+         art.lineTo(contentX + 12,24);
+         art.lineTo(contentX,24);
+         art.lineTo(contentX,21);
+         art.endFill();
+      }
+
+      public function as_tintTankmateMinimap(colors:Object) : void
+      {
+         var page:BaseBattlePage = this.tankmateBattlePage();
+         var previous:Dictionary = this.tankmateMinimapTints;
+         this.tankmateMinimapTints = new Dictionary(true);
+         if(colors != null && page != null && page.minimap != null)
+         {
+            this.tankmateTintMinimapNodes(page.minimap,colors,previous);
+         }
+         for(var icon:Object in previous)
+         {
+            icon.filters = previous[icon];
+         }
+      }
+
+      private function tankmateTintMinimapNodes(root:DisplayObjectContainer, colors:Object, previous:Dictionary) : void
+      {
+         for(var index:int = 0; index < root.numChildren; ++index)
+         {
+            var node:DisplayObject = root.getChildAt(index);
+            var entry:VehicleMinimapEntry = node as VehicleMinimapEntry;
+            if(entry != null && colors.hasOwnProperty(entry.vehicleID.toString()))
+            {
+               var rgb:uint = uint(colors[entry.vehicleID]);
+               var icons:Array = [entry.allyGreenAnimation,entry.enemyRedAnimation,entry.enemyPurpleAnimation,
+                  entry.teamKillerBlueAnimation,entry.hpCircle];
+               var tint:ColorMatrixFilter = this.tankmateMinimapFilter(rgb);
+               for each(var icon:DisplayObject in icons)
+               {
+                  if(icon != null)
+                  {
+                     var original:Array = previous[icon] as Array;
+                     if(original == null)
+                     {
+                        original = icon.filters;
+                     }
+                     delete previous[icon];
+                     this.tankmateMinimapTints[icon] = original;
+                     icon.filters = original.concat([tint]);
+                  }
+               }
+            }
+            else if(entry == null && node is DisplayObjectContainer)
+            {
+               this.tankmateTintMinimapNodes(node as DisplayObjectContainer,colors,previous);
+            }
+         }
+      }
+
+      private function tankmateMinimapFilter(rgb:uint) : ColorMatrixFilter
+      {
+         var red:Number = ((rgb >> 16) & 255) / 255;
+         var green:Number = ((rgb >> 8) & 255) / 255;
+         var blue:Number = (rgb & 255) / 255;
+         // Keep the native icon's dark edging and alpha. Read brightness from
+         // the dominant channel of the stock ally or enemy asset.
+         return green > red
+            ? new ColorMatrixFilter([0,red,0,0,0, 0,green,0,0,0, 0,blue,0,0,0, 0,0,0,1,0])
+            : new ColorMatrixFilter([red,0,0,0,0, green,0,0,0,0, blue,0,0,0,0, 0,0,0,1,0]);
+      }
+
       override protected function onDispose() : void
       {
+         this.as_tintTankmateMinimap(null);
+         if(this.tankmateFriendNotice != null && this.tankmateFriendNotice.parent != null)
+         {
+            this.tankmateFriendNotice.parent.removeChild(this.tankmateFriendNotice);
+         }
          if(this.tankmateTabs != null)
          {
             removeEventListener(FocusRequestEvent.REQUEST_FOCUS,this.tankmateSyncTabAlpha);
