@@ -30,7 +30,7 @@ Open chats, game-retained history, and unsent drafts follow you between the Gara
 
 ## Welcome and settings
 
-On first launch, the classic native welcome explains the alerts and battle highlights, shows a Classic banner and your current message shortcut, and points you to the interactive preview. It opens when the Garage has focus. **Got it** saves acknowledgement. **X** or **Esc** defers it until the next launch. When Frontline is also installed and both welcomes are due, they open one at a time. The welcome, Settings labels, alerts, and messages follow the client language across all 25 supported locales, with English as the fallback.
+On first launch, the native welcome opens when the Garage has focus. Its first page shows a Classic banner with your current shortcut and summarizes presence alerts and messaging. **Next** opens the second page, which shows a compact battle HUD example with the announcement and one highlighted friend in each team list. **Back** returns to the first page. **Got it** on the second page saves acknowledgement. **X** or **Esc** defers it until the next launch. When Frontline is also installed and both welcomes are due, they open one at a time. The welcome, Settings labels, alerts, and messages follow the client language across all 25 supported locales, with English as the fallback.
 
 Open **Settings → Mods → Tankmate Signal**. Click **Message hotkey**, then press a key combination. Press **Backspace** or **Delete** while capturing to disable the shortcut, or **Esc** to cancel capture. Click the game's **Apply** or **OK** button to save and activate changes. Closing the window without applying discards your edits.
 

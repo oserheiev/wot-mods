@@ -12,7 +12,14 @@
     "got_it": "Rozumím",
     "message_mouse": "Na upozornění klikněte na „{button}“.",
     "message": "Na upozornění klikněte na „{button}“ nebo stiskněte {hotkey}.",
-    "preview": "Velikost oznámení lze změnit. „{button}“ simuluje odeslání zprávy."
+    "preview": "Velikost oznámení lze změnit. „{button}“ simuluje odeslání zprávy.",
+    "page_labels": [
+      "Upozornění a zprávy",
+      "Zpět",
+      "Další",
+      "Spojenci",
+      "Protivníci"
+    ]
   },
   "da": {
     "intro": "Se, hvornår dine venner er klar til at spille.",
@@ -27,7 +34,14 @@
     "got_it": "Forstået",
     "message_mouse": "Klik på ”{button}” i en onlinebesked.",
     "message": "Klik på ”{button}” i en onlinebesked, eller tryk på {hotkey}.",
-    "preview": "Bannerets størrelse kan ændres. ”{button}” simulerer afsendelse af en besked."
+    "preview": "Bannerets størrelse kan ændres. ”{button}” simulerer afsendelse af en besked.",
+    "page_labels": [
+      "Notifikationer og beskeder",
+      "Tilbage",
+      "Næste",
+      "Allierede",
+      "Modstandere"
+    ]
   },
   "de": {
     "intro": "Sieh, wann deine Freunde zum Spielen bereit sind.",
@@ -42,7 +56,14 @@
     "got_it": "Verstanden",
     "message_mouse": "Klicke in einer Online-Meldung auf „{button}“.",
     "message": "Klicke auf „{button}“ oder drücke {hotkey}, wenn ein Freund online kommt.",
-    "preview": "Die Bannergröße lässt sich ändern. „{button}“ simuliert das Senden einer Nachricht."
+    "preview": "Die Bannergröße lässt sich ändern. „{button}“ simuliert das Senden einer Nachricht.",
+    "page_labels": [
+      "Meldungen und Nachrichten",
+      "Zurück",
+      "Weiter",
+      "Verbündete",
+      "Gegner"
+    ]
   },
   "en": {
     "intro": "Know when your friends are ready to play.",
@@ -52,12 +73,25 @@
       "Change your hotkey"
     ],
     "alerts": "Friend online and offline alerts in the Garage and in battle.",
-    "battle": "In battle, hold Ctrl to click.",
+    "battle": "Hold Ctrl in battle to click the banner button.",
     "settings": "Settings → {mods} →\nTankmate Signal",
     "got_it": "Got it",
-    "message_mouse": "Click {button} on an online alert.",
-    "message": "Click {button} or press {hotkey} on an online alert.",
-    "preview": "You can change the banner size. “{button}” simulates sending a message."
+    "message_mouse": "Click {button} on an online alert to send a message.",
+    "message": "Click {button} or press {hotkey} to send a message from an online alert.",
+    "preview": "You can change the banner size. “{button}” simulates sending a message.",
+    "page_labels": [
+      "Alerts and messages",
+      "Back",
+      "Next",
+      "Allies",
+      "Opponents"
+    ],
+    "battle_points": [
+      "A friend announcement at the start of a Random Battle.",
+      "Separate colors for friends on your team and the opposing team.",
+      "Friend colors in team lists, above vehicles, on the minimap, and on outlines when aiming."
+    ],
+    "battle_note": "Highlights apply to friends outside your Platoon."
   },
   "es": {
     "intro": "Descubre cuándo tus amigos están listos para jugar.",
@@ -72,7 +106,14 @@
     "got_it": "Entendido",
     "message_mouse": "Pulsa «{button}» en un aviso de conexión.",
     "message": "Pulsa «{button}» o {hotkey} en un aviso de conexión.",
-    "preview": "Puedes cambiar el tamaño del aviso. «{button}» simula el envío de un mensaje."
+    "preview": "Puedes cambiar el tamaño del aviso. «{button}» simula el envío de un mensaje.",
+    "page_labels": [
+      "Avisos y mensajes",
+      "Atrás",
+      "Siguiente",
+      "Aliados",
+      "Enemigos"
+    ]
   },
   "et": {
     "intro": "Vaata, millal sõbrad on valmis mängima.",
@@ -87,7 +128,14 @@
     "got_it": "Sain aru",
     "message_mouse": "Klõpsa sisselogimisteavitusel nuppu „{button}”.",
     "message": "Klõpsa „{button}” või vajuta {hotkey}, kui sõber sisse logib.",
-    "preview": "Teate suurust saab muuta. „{button}“ simuleerib sõnumi saatmist."
+    "preview": "Teate suurust saab muuta. „{button}“ simuleerib sõnumi saatmist.",
+    "page_labels": [
+      "Teated ja sõnumid",
+      "Tagasi",
+      "Edasi",
+      "Liitlased",
+      "Vastased"
+    ]
   },
   "fi": {
     "intro": "Näe, milloin kaverisi ovat valmiita pelaamaan.",
@@ -102,7 +150,14 @@
     "got_it": "Selvä",
     "message_mouse": "Napsauta liittymisilmoituksen painiketta ”{button}”.",
     "message": "Napsauta ”{button}” tai paina {hotkey}, kun kaveri liittyy peliin.",
-    "preview": "Voit muuttaa ilmoituksen kokoa. ”{button}” simuloi viestin lähettämistä."
+    "preview": "Voit muuttaa ilmoituksen kokoa. ”{button}” simuloi viestin lähettämistä.",
+    "page_labels": [
+      "Ilmoitukset ja viestit",
+      "Takaisin",
+      "Seuraava",
+      "Liittolaiset",
+      "Vastustajat"
+    ]
   },
   "fr": {
     "intro": "Voyez quand vos amis sont prêts à jouer.",
@@ -117,7 +172,14 @@
     "got_it": "Compris",
     "message_mouse": "Cliquez sur « {button} » dans une alerte de connexion.",
     "message": "Cliquez sur « {button} » ou appuyez sur {hotkey} dans une alerte de connexion.",
-    "preview": "Vous pouvez modifier la taille de l’alerte. « {button} » simule l’envoi d’un message."
+    "preview": "Vous pouvez modifier la taille de l’alerte. « {button} » simule l’envoi d’un message.",
+    "page_labels": [
+      "Notifications et messages",
+      "Retour",
+      "Suivant",
+      "Alliés",
+      "Adversaires"
+    ]
   },
   "hu": {
     "intro": "Tudd meg, mikor állnak készen a barátaid a játékra.",
@@ -132,7 +194,14 @@
     "got_it": "Értem",
     "message_mouse": "Kattints a(z) „{button}” gombra az értesítésben.",
     "message": "Ha egy barátod belép, kattints a(z) „{button}” gombra, vagy nyomd meg: {hotkey}.",
-    "preview": "Az értesítés mérete módosítható. A(z) „{button}” az üzenetküldést szimulálja."
+    "preview": "Az értesítés mérete módosítható. A(z) „{button}” az üzenetküldést szimulálja.",
+    "page_labels": [
+      "Értesítések és üzenetek",
+      "Vissza",
+      "Tovább",
+      "Szövetségesek",
+      "Ellenfelek"
+    ]
   },
   "it": {
     "intro": "Scopri quando i tuoi amici sono pronti a giocare.",
@@ -147,7 +216,14 @@
     "got_it": "Ho capito",
     "message_mouse": "Fai clic su «{button}» in un avviso di connessione.",
     "message": "Fai clic su «{button}» o premi {hotkey} in un avviso di connessione.",
-    "preview": "Puoi cambiare la dimensione del banner. «{button}» simula l’invio di un messaggio."
+    "preview": "Puoi cambiare la dimensione del banner. «{button}» simula l’invio di un messaggio.",
+    "page_labels": [
+      "Notifiche e messaggi",
+      "Indietro",
+      "Avanti",
+      "Alleati",
+      "Avversari"
+    ]
   },
   "ja": {
     "intro": "フレンドと遊べるタイミングがわかります。",
@@ -162,7 +238,14 @@
     "got_it": "了解",
     "message_mouse": "オンライン通知の「{button}」をクリックします。",
     "message": "オンライン通知の「{button}」をクリックするか、{hotkey}を押します。",
-    "preview": "バナーのサイズを変更できます。 「{button}」でメッセージの送信を試せます。"
+    "preview": "バナーのサイズを変更できます。 「{button}」でメッセージの送信を試せます。",
+    "page_labels": [
+      "通知とメッセージ",
+      "戻る",
+      "次へ",
+      "味方",
+      "敵"
+    ]
   },
   "ko": {
     "intro": "친구가 함께 플레이할 수 있는 때를 확인하세요.",
@@ -177,7 +260,14 @@
     "got_it": "확인",
     "message_mouse": "접속 알림의 ‘{button}’을 클릭하세요.",
     "message": "접속 알림에서 ‘{button}’을 클릭하거나 {hotkey} 키를 누르세요.",
-    "preview": "배너 크기를 변경할 수 있습니다. ‘{button}’에서 메시지 전송을 체험할 수 있습니다."
+    "preview": "배너 크기를 변경할 수 있습니다. ‘{button}’에서 메시지 전송을 체험할 수 있습니다.",
+    "page_labels": [
+      "알림 및 메시지",
+      "뒤로",
+      "다음",
+      "아군",
+      "적군"
+    ]
   },
   "lt": {
     "intro": "Sužinokite, kada draugai pasiruošę žaisti.",
@@ -192,7 +282,14 @@
     "got_it": "Supratau",
     "message_mouse": "Prisijungimo pranešime spustelėkite „{button}“.",
     "message": "Prisijungimo pranešime spustelėkite „{button}“ arba paspauskite {hotkey}.",
-    "preview": "Pranešimo dydį galima keisti. „{button}“ imituoja žinutės siuntimą."
+    "preview": "Pranešimo dydį galima keisti. „{button}“ imituoja žinutės siuntimą.",
+    "page_labels": [
+      "Pranešimai ir žinutės",
+      "Atgal",
+      "Toliau",
+      "Sąjungininkai",
+      "Priešininkai"
+    ]
   },
   "nl": {
     "intro": "Zie wanneer je vrienden klaar zijn om te spelen.",
@@ -207,7 +304,14 @@
     "got_it": "Begrepen",
     "message_mouse": "Klik op ‘{button}’ in een onlinemelding.",
     "message": "Klik op ‘{button}’ of druk op {hotkey} in een onlinemelding.",
-    "preview": "Je kunt het bannerformaat aanpassen. ‘{button}’ simuleert het versturen van een bericht."
+    "preview": "Je kunt het bannerformaat aanpassen. ‘{button}’ simuleert het versturen van een bericht.",
+    "page_labels": [
+      "Meldingen en berichten",
+      "Terug",
+      "Volgende",
+      "Bondgenoten",
+      "Tegenstanders"
+    ]
   },
   "pl": {
     "intro": "Sprawdź, kiedy znajomi są gotowi do gry.",
@@ -222,7 +326,14 @@
     "got_it": "Rozumiem",
     "message_mouse": "Kliknij „{button}” w powiadomieniu o zalogowaniu.",
     "message": "Kliknij „{button}” lub naciśnij {hotkey}, gdy znajomy się zaloguje.",
-    "preview": "Możesz zmienić rozmiar banera. „{button}” symuluje wysłanie wiadomości."
+    "preview": "Możesz zmienić rozmiar banera. „{button}” symuluje wysłanie wiadomości.",
+    "page_labels": [
+      "Powiadomienia i wiadomości",
+      "Wstecz",
+      "Dalej",
+      "Sojusznicy",
+      "Przeciwnicy"
+    ]
   },
   "pt": {
     "intro": "Saiba quando seus amigos estão prontos para jogar.",
@@ -237,7 +348,14 @@
     "got_it": "Entendi",
     "message_mouse": "Clique em “{button}” no aviso de que um amigo entrou.",
     "message": "Clique em “{button}” ou pressione {hotkey} quando um amigo entrar.",
-    "preview": "Você pode alterar o tamanho do banner. «{button}» simula o envio de uma mensagem."
+    "preview": "Você pode alterar o tamanho do banner. «{button}» simula o envio de uma mensagem.",
+    "page_labels": [
+      "Notificações e mensagens",
+      "Voltar",
+      "Avançar",
+      "Aliados",
+      "Adversários"
+    ]
   },
   "ro": {
     "intro": "Află când prietenii tăi sunt gata de joc.",
@@ -252,7 +370,14 @@
     "got_it": "Am înțeles",
     "message_mouse": "Apasă „{button}” în alerta de conectare.",
     "message": "Apasă „{button}” sau {hotkey} în alerta de conectare.",
-    "preview": "Poți schimba dimensiunea notificării. „{button}” simulează trimiterea unui mesaj."
+    "preview": "Poți schimba dimensiunea notificării. „{button}” simulează trimiterea unui mesaj.",
+    "page_labels": [
+      "Notificări și mesaje",
+      "Înapoi",
+      "Înainte",
+      "Aliați",
+      "Adversari"
+    ]
   },
   "ru": {
     "intro": "Узнайте, когда друзья готовы играть.",
@@ -267,7 +392,14 @@
     "got_it": "Понятно",
     "message_mouse": "Нажмите «{button}» в уведомлении о входе.",
     "message": "Нажмите «{button}» или {hotkey} в уведомлении о входе.",
-    "preview": "Размер баннера можно изменить. «{button}» имитирует отправку сообщения."
+    "preview": "Размер баннера можно изменить. «{button}» имитирует отправку сообщения.",
+    "page_labels": [
+      "Уведомления и сообщения",
+      "Назад",
+      "Далее",
+      "Союзники",
+      "Противники"
+    ]
   },
   "sv": {
     "intro": "Se när dina vänner är redo att spela.",
@@ -282,7 +414,14 @@
     "got_it": "Jag förstår",
     "message_mouse": "Klicka på ”{button}” i en onlineavisering.",
     "message": "Klicka på ”{button}” eller tryck på {hotkey} i en onlineavisering.",
-    "preview": "Du kan ändra bannerstorleken. ”{button}” simulerar att ett meddelande skickas."
+    "preview": "Du kan ändra bannerstorleken. ”{button}” simulerar att ett meddelande skickas.",
+    "page_labels": [
+      "Aviseringar och meddelanden",
+      "Tillbaka",
+      "Nästa",
+      "Allierade",
+      "Motståndare"
+    ]
   },
   "th": {
     "intro": "ดูว่าเพื่อนของคุณพร้อมเล่นเมื่อไร",
@@ -297,7 +436,14 @@
     "got_it": "เข้าใจแล้ว",
     "message_mouse": "คลิก “{button}” ในการแจ้งเตือนว่าเพื่อนออนไลน์",
     "message": "คลิก “{button}” หรือกด {hotkey} เมื่อมีการแจ้งเตือนว่าเพื่อนออนไลน์",
-    "preview": "คุณสามารถเปลี่ยนขนาดแบนเนอร์ได้ “{button}” จำลองการส่งข้อความ"
+    "preview": "คุณสามารถเปลี่ยนขนาดแบนเนอร์ได้ “{button}” จำลองการส่งข้อความ",
+    "page_labels": [
+      "การแจ้งเตือนและข้อความ",
+      "ย้อนกลับ",
+      "ถัดไป",
+      "พันธมิตร",
+      "ฝ่ายตรงข้าม"
+    ]
   },
   "tr": {
     "intro": "Arkadaşlarının ne zaman oynamaya hazır olduğunu gör.",
@@ -312,7 +458,14 @@
     "got_it": "Anladım",
     "message_mouse": "Çevrimiçi bildiriminde “{button}” düğmesine tıkla.",
     "message": "Çevrimiçi bildiriminde “{button}” düğmesine tıkla veya {hotkey} tuşlarına bas.",
-    "preview": "Bildirim boyutunu değiştirebilirsin. “{button}” mesaj göndermeyi simüle eder."
+    "preview": "Bildirim boyutunu değiştirebilirsin. “{button}” mesaj göndermeyi simüle eder.",
+    "page_labels": [
+      "Bildirimler ve mesajlar",
+      "Geri",
+      "İleri",
+      "Müttefikler",
+      "Rakipler"
+    ]
   },
   "uk": {
     "intro": "Дізнавайтеся, коли друзі готові до гри.",
@@ -322,12 +475,25 @@
       "Змініть клавішу"
     ],
     "alerts": "Сповіщення про вхід і вихід друзів у Гаражі та в бою.",
-    "battle": "У бою утримуйте Ctrl, щоб клацнути.",
+    "battle": "У бою утримуйте Ctrl, щоб натиснути кнопку на банері.",
     "settings": "Налаштування → {mods} →\nTankmate Signal",
     "got_it": "Зрозуміло",
-    "message_mouse": "Натисніть «{button}» у сповіщенні про вхід.",
-    "message": "Натисніть «{button}» або {hotkey} у сповіщенні про вхід.",
-    "preview": "Розмір банера можна змінити. «{button}» імітує надсилання повідомлення."
+    "message_mouse": "«{button}» — надіслати повідомлення з банера про вхід.",
+    "message": "«{button}» або {hotkey} — надіслати повідомлення з банера про вхід.",
+    "preview": "Розмір банера можна змінити. «{button}» імітує надсилання повідомлення.",
+    "page_labels": [
+      "Сповіщення й повідомлення",
+      "Назад",
+      "Далі",
+      "Союзники",
+      "Суперники"
+    ],
+    "battle_points": [
+      "Сповіщення на початку Випадкового бою.",
+      "Окремі кольори для друзів серед союзників і суперників.",
+      "Позначки в списках команд, над технікою й на мінімапі. Кольоровий контур при наведенні."
+    ],
+    "battle_note": "Підсвічуються друзі поза вашим взводом."
   },
   "vi": {
     "intro": "Biết khi nào bạn bè sẵn sàng chơi cùng.",
@@ -342,7 +508,14 @@
     "got_it": "Đã hiểu",
     "message_mouse": "Nhấp “{button}” trong thông báo bạn bè lên mạng.",
     "message": "Nhấp “{button}” hoặc nhấn {hotkey} khi có thông báo bạn bè lên mạng.",
-    "preview": "Bạn có thể đổi kích thước thông báo. “{button}” mô phỏng thao tác gửi tin nhắn."
+    "preview": "Bạn có thể đổi kích thước thông báo. “{button}” mô phỏng thao tác gửi tin nhắn.",
+    "page_labels": [
+      "Thông báo và tin nhắn",
+      "Quay lại",
+      "Tiếp theo",
+      "Đồng minh",
+      "Đối thủ"
+    ]
   },
   "zh-cn": {
     "intro": "了解好友何时有空一起玩。",
@@ -357,7 +530,14 @@
     "got_it": "知道了",
     "message_mouse": "点击好友上线通知中的“{button}”。",
     "message": "点击好友上线通知中的“{button}”，或按 {hotkey}。",
-    "preview": "您可以调整横幅大小。 “{button}”可模拟发送消息。"
+    "preview": "您可以调整横幅大小。 “{button}”可模拟发送消息。",
+    "page_labels": [
+      "通知和消息",
+      "返回",
+      "下一页",
+      "友军",
+      "敌军"
+    ]
   },
   "zh-tw": {
     "intro": "掌握好友何時有空一起玩。",
@@ -372,6 +552,13 @@
     "got_it": "知道了",
     "message_mouse": "點擊好友上線通知中的「{button}」。",
     "message": "點擊好友上線通知中的「{button}」，或按 {hotkey}。",
-    "preview": "您可以調整橫幅大小。 「{button}」可模擬傳送訊息。"
+    "preview": "您可以調整橫幅大小。 「{button}」可模擬傳送訊息。",
+    "page_labels": [
+      "通知與訊息",
+      "返回",
+      "下一頁",
+      "友軍",
+      "敵軍"
+    ]
   }
 }

@@ -41,8 +41,8 @@ def main():
             'flash.text.TextField', 'flash.text.TextFormat',
             'flash.ui.Keyboard', 'flash.utils.getDefinitionByName', 'scaleform.clik.constants.InputValue',
             'scaleform.clik.events.InputEvent',
-            'flash.geom.ColorTransform', 'flash.geom.Matrix',
-            'net.wg.gui.components.controls.Image'))
+            'flash.geom.ColorTransform', 'net.wg.gui.components.controls.Image',
+            'net.wg.gui.components.controls.SoundButtonEx'))
         text = text.replace('   import net.wg.gui.dialogs.SimpleDialog;',
                             '   import net.wg.gui.dialogs.SimpleDialog;\n' + imports)
         end = text.rfind('   }')
