@@ -182,8 +182,9 @@ def verify_package(path):
         except (zlib.error, struct.error):
             raise ValueError("Invalid welcome UI SWF")
         if len(body) + 8 != size or not all(name in body for name in (
-                b"TankmateWelcomeUI", b"as_setTankmateWelcome", b"plate.png", b"shortcut-keycap.png")):
-            raise ValueError("Welcome UI does not provide the native welcome bridge")
+                b"TankmateWelcomeUI", b"as_setTankmateWelcome", b"plate.png", b"shortcut-keycap.png",
+                b"tankmateBack", b"nextLabel", b"onBtnClick")):
+            raise ValueError("Welcome UI does not provide the two-page native welcome")
 
         battle = archive.read(BATTLE_UI)
         try:

@@ -27,14 +27,15 @@ class WelcomeTests(unittest.TestCase):
                 self.mod.getClientLanguage.return_value = locale
                 self.mod._set_whisper_hotkey('Ctrl+T')
                 payload = self.mod._welcome_payload()
-                self.assertEqual(payload['intro'], welcome[locale]['intro'])
-                self.assertEqual(len(payload['headings']), 3)
-                self.assertTrue(all(payload['headings']))
-                self.assertEqual(payload['headings'][0], battle_friends[locale]['many'])
-                self.assertEqual(payload['friends'], battle_friends[locale]['welcome'])
-                self.assertTrue(all(payload[key].strip() for key in ('intro', 'alerts', 'battle', 'gotIt')))
+                page_fields = ('contactsTitle', 'backLabel', 'nextLabel', 'allyLabel', 'enemyLabel')
+                self.assertEqual([payload[key] for key in page_fields], welcome[locale]['page_labels'])
+                self.assertTrue(all(payload[key].strip() for key in page_fields))
+                self.assertEqual(payload['friendsTitle'], battle_friends[locale]['many'])
+                self.assertEqual(payload['friends'], welcome[locale].get('battle_note', battle_friends[locale]['welcome']))
+                self.assertTrue(all(payload[key].strip() for key in ('alerts', 'battle', 'gotIt')))
+                self.assertEqual(len(payload['battleDetails']), 3)
+                self.assertTrue(all(point.strip() for point in payload['battleDetails']))
                 self.assertIn(whisper[locale]['settings_mods'], payload['settings'])
-                self.assertIn(whisper[locale]['settings_online_preview'], payload['preview'])
                 self.assertIn(whisper[locale]['ready'], payload['message'])
                 self.assertIn('Ctrl+T', payload['message'])
                 self.mod._set_whisper_hotkey('')
@@ -49,7 +50,7 @@ class WelcomeTests(unittest.TestCase):
                 expected = self.mod._welcome_payload()
                 self.mod.getClientLanguage.return_value = locale
                 actual = self.mod._welcome_payload()
-                for field in ('intro', 'message', 'settings', 'gotIt'):
+                for field in ('contactsTitle', 'backLabel', 'nextLabel', 'message', 'settings', 'gotIt'):
                     self.assertEqual(actual[field], expected[field])
 
     def test_only_explicit_true_skips_the_welcome_on_future_launches(self):
@@ -81,7 +82,7 @@ class WelcomeTests(unittest.TestCase):
         payload = self.mod._welcome_payload()
         self.assertIn('Alt+T', payload['message'])
         self.assertEqual(payload['shortcut'], 'Alt+T')
-        self.assertEqual(payload['intro'], 'Know when your friends are ready to play.')
+        self.assertEqual(payload['contactsTitle'], 'Alerts and messages')
         self.assertTrue(payload['buttonImage'].endswith('whisper-en-ready.png'))
         self.mod._set_whisper_hotkey('')
         payload = self.mod._welcome_payload()

@@ -7,6 +7,13 @@
       private static const VIEWPORT_MARGIN:Number = 24;
       private var fitScale:Number = 1;
       private var welcomeContent:Sprite;
+      private var welcomePages:Array;
+      private var welcomePageContent:Sprite;
+      private var welcomePageNumber:TextField;
+      private var welcomeBackCaption:TextField;
+      private var welcomePage:int = 0;
+      private var welcomeNextLabel:String;
+      private var welcomeFinishLabel:String;
       private var welcomeImages:Array = [];
       private var welcomeInput:Object;
       private var escapeDown:Boolean = false;
@@ -64,10 +71,48 @@
       override protected function layoutButtons(backgroundHeight:Number) : void
       {
          var buttonWidth:Number = Math.round(BUTTON_WIDTH * fitScale);
-         thirdBtn.setSize(buttonWidth, Math.round(BUTTON_HEIGHT * fitScale));
-         thirdBtn.x = Math.round((width - buttonWidth) / 2);
-         thirdBtn.y = Math.round(backgroundHeight);
+         var buttonHeight:Number = Math.round(BUTTON_HEIGHT * fitScale);
+         var footerY:Number = Math.round(backgroundHeight);
+         thirdBtn.setSize(buttonWidth, buttonHeight);
+         thirdBtn.y = footerY;
+         if(this.welcomePages == null)
+         {
+            thirdBtn.x = Math.round((width - buttonWidth) / 2);
+         }
+         else
+         {
+            var inset:Number = Math.round(VIEWPORT_MARGIN * fitScale);
+            firstBtn.setSize(buttonWidth, buttonHeight);
+            firstBtn.x = inset;
+            firstBtn.y = footerY;
+            firstBtn.validateNow();
+            this.welcomeBackCaption.width = buttonWidth;
+            this.welcomeBackCaption.height = buttonHeight;
+            this.welcomeBackCaption.x = firstBtn.x;
+            this.welcomeBackCaption.y = footerY + Math.round(7 * fitScale);
+            this.welcomeBackCaption.setTextFormat(new TextFormat(null, Math.max(9, Math.round(13 * fitScale))));
+            thirdBtn.x = width - inset - buttonWidth;
+         }
          thirdBtn.validateNow();
+      }
+
+      override protected function onBtnClick(data:Object) : void
+      {
+         if(this.welcomePages != null && data != null)
+         {
+            if(data.id == "tankmateBack")
+            {
+               this.showWelcomePage(0);
+               setFocus(thirdBtn);
+               return;
+            }
+            if(data.id == SimpleDialog.SUBMIT_BUTTON && this.welcomePage == 0)
+            {
+               this.showWelcomePage(1);
+               return;
+            }
+         }
+         super.onBtnClick(data);
       }
 
       private function welcomeText(value:String, xPos:Number, yPos:Number, wide:Number,
@@ -89,7 +134,7 @@
          field.width = wide;
          field.height = high;
          field.text = value;
-         this.welcomeContent.addChild(field);
+         (this.welcomePageContent == null ? this.welcomeContent : this.welcomePageContent).addChild(field);
          return field;
       }
 
@@ -104,7 +149,7 @@
          image.smoothing = true;
          this.welcomeImages.push({image:image, wide:wide, high:high});
          image.addEventListener(Event.CHANGE, this.onWelcomeImage, false, 0, true);
-         this.welcomeContent.addChild(image);
+         (this.welcomePageContent == null ? this.welcomeContent : this.welcomePageContent).addChild(image);
          image.source = "img://" + path;
          if(image.ready)
          {
@@ -137,10 +182,7 @@
          this.welcomeInput = inputClass["getInstance"]();
          this.welcomeInput.addEventListener(InputEvent.INPUT, this.onWelcomeInput, false, 1000, true);
          this.welcomeContent.scaleX = this.welcomeContent.scaleY = width / DESIGN_WIDTH;
-         thirdBtn.dynamicSizeByText = false;
-         thirdBtn.autoSize = "none";
-         thirdBtn.textField.autoSize = "center";
-         thirdBtn.usePreventUpdateTextScale = true;
+         this.configureWelcomeButton(thirdBtn);
          thirdBtn.label = data.gotIt;
          thirdBtn.bgMc.transform.colorTransform = new ColorTransform(1.05, 0.72, 0.4, 1, 18, 2, 0);
          this.welcomeContent.mouseEnabled = false;
@@ -163,98 +205,214 @@
             updateStage(App.appWidth, App.appHeight);
             return;
          }
-         this.welcomeContent.graphics.beginFill(0x666342, 0.16);
-         this.welcomeContent.graphics.drawRect(0, 0, 1760, 300);
-         this.welcomeContent.graphics.endFill();
-         this.welcomeContent.graphics.lineStyle(1, 0xC7B78E, 0.6);
-         this.welcomeContent.graphics.moveTo(48, 300);
-         this.welcomeContent.graphics.lineTo(1712, 300);
-         this.welcomeContent.graphics.lineStyle(1, 0xC7B78E, 0.3);
-         this.welcomeContent.graphics.moveTo(574, 346);
-         this.welcomeContent.graphics.lineTo(574, 786);
-         this.welcomeContent.graphics.moveTo(1186, 346);
-         this.welcomeContent.graphics.lineTo(1186, 786);
-
-         this.welcomeText("Tankmate Signal", 72, 58, 760, 112, 88, true);
-         this.welcomeText(data.intro, 76, 174, 770, 100, 39);
-
-         // The preview uses the real banner's textures and relative proportions.
-         var firstBannerChild:int = welcomeContent.numChildren;
-         var base:String = "gui/maps/icons/tankmate_signal/";
-         this.welcomeImage(base + "plate.png", 980, 96, 720, 144);
-         this.welcomeImage(base + "profile-online.png", 1002, 131, 74, 74);
-         var rule:Image = this.welcomeImage(base + "status-rule.png", 1097, 162, 209, 3);
-         rule.transform.colorTransform = new ColorTransform(0, 0, 0, 1, 156, 194, 128);
-         this.welcomeText("IronFox_7", 1097, 112, 180, 42, 28);
-         this.welcomeText("[WOLF]", 1280, 118, 130, 40, 24);
-         this.welcomeImage(data.statusImage, 1097, 179, 246, 34);
-         this.welcomeImage(data.buttonImage, 1460, 96, 240, 144);
-         if(data.shortcut.length > 0)
-         {
-            this.welcomeImage(base + "shortcut-keycap.png", 1506, 181, 154, 37);
-            var key:TextField = this.welcomeText(data.shortcut, 1510, 182, 146, 36, 24);
-            var centered:TextFormat = key.defaultTextFormat;
-            centered.align = "center";
-            key.setTextFormat(centered);
-         }
-         var banner:Sprite = new Sprite();
-         while(welcomeContent.numChildren > firstBannerChild)
-         {
-            banner.addChild(welcomeContent.getChildAt(firstBannerChild));
-         }
-         // The live online plate is at least 412 x 84 at its reference UI scale.
-         var bannerScale:Number = Math.min(1.15, 412 / (720 * CONTENT_WIDTH / DESIGN_WIDTH),
-                                            84 / (144 * CONTENT_WIDTH / DESIGN_WIDTH));
-         banner.scaleX = banner.scaleY = bannerScale;
-         banner.x = 1700 - 1700 * bannerScale;
-         banner.y = 168 - 168 * bannerScale;
-         welcomeContent.addChild(banner);
-
-         var positions:Array = [72, 632, 1244];
-         var bodies:Array = [data.friends ? data.friends : data.alerts, data.message, data.settings];
-         for(var i:int = 0; i < 3; i++)
-         {
-            var badge:Sprite = new Sprite();
-            var gradient:Matrix = new Matrix();
-            gradient.createGradientBox(66, 46, Math.PI / 2);
-            badge.graphics.lineStyle(1, 0xC7AB76, 0.95);
-            badge.graphics.beginGradientFill("linear", [0x9B7745, 0x3B2A16], [1, 1], [0, 255], gradient);
-            badge.graphics.moveTo(12, 0);
-            badge.graphics.lineTo(66, 0);
-            badge.graphics.lineTo(66, 32);
-            badge.graphics.lineTo(54, 46);
-            badge.graphics.lineTo(0, 46);
-            badge.graphics.lineTo(0, 14);
-            badge.graphics.lineTo(12, 0);
-            badge.graphics.endFill();
-            badge.x = positions[i];
-            badge.y = 346;
-            this.welcomeContent.addChild(badge);
-            var number:TextField = this.welcomeText(String(i + 1), positions[i], 342, 66, 54, 40, true);
-            var numberFormat:TextFormat = number.defaultTextFormat;
-            numberFormat.align = "center";
-            number.setTextFormat(numberFormat);
-            this.welcomeText(data.headings[i], positions[i] + 94, 344, i == 0 ? 400 : 420, 112, 44, true);
-            var bodyWidth:Number = i == 0 ? 470 : 490;
-            var body:TextField = this.welcomeText(bodies[i], positions[i] + 20, 458, bodyWidth, 220, 39);
-            if(i == 0 && data.friends)
-            {
-               body.autoSize = "left";
-               this.welcomeText(data.alerts, body.x, body.y + body.height + 16, bodyWidth, 170, 34);
-            }
-            else if(i == 1)
-            {
-               body.autoSize = "left";
-               this.welcomeText(data.battle, body.x, body.y + body.height + 16, bodyWidth, 132, 34);
-            }
-            else if(i == 2 && data.preview)
-            {
-               body.autoSize = "left";
-               this.welcomeText(data.preview, body.x, body.y + body.height + 16, bodyWidth, 200, 34);
-            }
-         }
+         this.buildWelcomePages(data);
          invalidateLayout();
          updateStage(App.appWidth, App.appHeight);
+      }
+
+      private function configureWelcomeButton(button:SoundButtonEx) : void
+      {
+         button.dynamicSizeByText = false;
+         button.autoSize = "none";
+         button.textField.autoSize = "center";
+         button.usePreventUpdateTextScale = true;
+      }
+
+      private function buildWelcomePages(data:Object) : void
+      {
+         var graphics:Graphics = this.welcomeContent.graphics;
+         graphics.beginFill(0x666342, 0.16);
+         graphics.drawRect(0, 0, DESIGN_WIDTH, 145);
+         graphics.endFill();
+         graphics.lineStyle(1, 0xC7B78E, 0.6);
+         graphics.moveTo(48, 145);
+         graphics.lineTo(1712, 145);
+         graphics.moveTo(48, 786);
+         graphics.lineTo(1712, 786);
+
+         this.welcomeText(data.title, 72, 30, 1616, 90, 62, true);
+         this.welcomeText(String(data.settings).split("\n").join(" "), 74, 718, 1600, 62, 33);
+         this.welcomePageNumber = this.centeredWelcomeText("1 / 2", 760, 834, 240, 56, 38);
+
+         this.welcomePages = [new Sprite(), new Sprite()];
+         this.welcomeContent.addChild(this.welcomePages[0]);
+         this.welcomeContent.addChild(this.welcomePages[1]);
+         this.welcomePageContent = this.welcomePages[0];
+         this.buildContactPage(data);
+         this.welcomePageContent = this.welcomePages[1];
+         this.buildBattlePage(data);
+         this.welcomePageContent = null;
+
+         this.configureWelcomeButton(firstBtn);
+         firstBtn.label = "";
+         firstBtn.data = {id:"tankmateBack"};
+         firstBtn.visible = true;
+         this.welcomeBackCaption = new TextField();
+         this.welcomeBackCaption.defaultTextFormat = new TextFormat("$TitleFont", 13, 0xD2C3A1,
+                                                                  null, null, null, null, null, "center");
+         this.welcomeBackCaption.embedFonts = true;
+         this.welcomeBackCaption.mouseEnabled = false;
+         this.welcomeBackCaption.selectable = false;
+         this.welcomeBackCaption.text = data.backLabel;
+         addChild(this.welcomeBackCaption);
+         this.welcomeNextLabel = data.nextLabel;
+         this.welcomeFinishLabel = data.gotIt;
+         this.showWelcomePage(0);
+      }
+
+      private function centeredWelcomeText(value:String, xPos:Number, yPos:Number, wide:Number,
+                                           high:Number, size:Number, title:Boolean = false) : TextField
+      {
+         var field:TextField = this.welcomeText(value, xPos, yPos, wide, high, size, title);
+         var format:TextFormat = field.defaultTextFormat;
+         format.align = "center";
+         field.defaultTextFormat = format;
+         field.setTextFormat(format);
+         return field;
+      }
+
+      private function showWelcomePage(page:int) : void
+      {
+         this.welcomePage = page;
+         this.welcomePages[0].visible = page == 0;
+         this.welcomePages[1].visible = page == 1;
+         this.welcomePageNumber.text = String(page + 1) + " / 2";
+         firstBtn.enabled = page != 0;
+         this.welcomeBackCaption.textColor = page == 0 ? 0x85816E : 0xE2D6BA;
+         thirdBtn.label = page == 0 ? this.welcomeNextLabel : this.welcomeFinishLabel;
+      }
+
+      private function buildContactPage(data:Object) : void
+      {
+         this.welcomeText(data.contactsTitle, 72, 168, 1616, 84, 66, true);
+         this.drawWelcomeExampleFrame();
+
+         // Keep the proportions and the localized assets of the live Classic banner.
+         var base:String = "gui/maps/icons/tankmate_signal/";
+         this.welcomeImage(base + "plate.png", 502, 287, 756, 154);
+         this.welcomeImage(base + "profile-online.png", 526, 320, 88, 88);
+         var rule:Image = this.welcomeImage(base + "status-rule.png", 641, 356, 250, 4);
+         rule.transform.colorTransform = new ColorTransform(0, 0, 0, 1, 156, 194, 128);
+         this.welcomeText("IronFox_7 [WOLF]", 641, 309, 313, 46, 34, true);
+         this.welcomeImage(data.statusImage, 641, 374, 287, 40);
+         this.welcomeImage(data.buttonImage, 972, 287, 286, 154);
+         if(data.shortcut.length > 0)
+         {
+            this.welcomeImage(base + "shortcut-keycap.png", 1041, 376, 145, 39);
+            this.centeredWelcomeText(data.shortcut, 1033, 376, 161, 41, 28);
+         }
+         this.drawWelcomeList([data.alerts, data.message, data.battle]);
+      }
+
+      private function buildBattlePage(data:Object) : void
+      {
+         this.welcomeText(data.friendsTitle, 72, 168, 1616, 84, 66, true);
+         this.drawWelcomeExampleFrame();
+         this.drawWelcomeRoster(94, data.allyLabel, false, 0x42E8D0,
+            [["Boreal_4", "IS-7"], ["IronFox_7", "Badger"], ["Northwind", "STB-1"]]);
+         this.drawWelcomeRoster(1250, data.enemyLabel, true, 0xFF69AB,
+            [["Oakridge", "Maus"], ["SilverPine", "Leopard 1"], ["Granite_9", "T110E4"]]);
+         this.drawWelcomeBattleNotice(data.friendsTitle);
+         var nextY:Number = this.drawWelcomeList(data.battleDetails);
+         this.welcomeText(data.friends, 75, nextY + 5, 1595, 70, 29);
+      }
+
+      private function drawWelcomeRoster(xPos:Number, title:String, enemy:Boolean, friendColor:uint,
+                                         rows:Array) : void
+      {
+         var graphics:Graphics = this.welcomePageContent.graphics;
+         var teamColor:uint = enemy ? 0xA1483D : 0x64853C;
+         graphics.lineStyle();
+         graphics.beginFill(teamColor, 0.34);
+         graphics.drawRect(xPos, 279, 416, 40);
+         graphics.endFill();
+         this.centeredWelcomeText(title, xPos, 284, 416, 33, 27, true);
+         for(var index:int = 0; index < rows.length; ++index)
+         {
+            var yPos:Number = 323 + index * 40;
+            var color:uint = index == 1 ? friendColor : 0xD6CEB7;
+            graphics.beginFill(index == 1 ? friendColor : teamColor, index == 1 ? 0.20 : 0.16);
+            graphics.drawRect(xPos, yPos, 416, 37);
+            graphics.endFill();
+            graphics.beginFill(index == 1 ? friendColor : teamColor);
+            graphics.drawRect(enemy ? xPos + 411 : xPos, yPos, 5, 37);
+            graphics.endFill();
+            var name:TextField = this.welcomeText(rows[index][0], xPos + (enemy ? 165 : 18),
+                                                 yPos + 3, 235, 34, 26, index == 1);
+            name.textColor = color;
+            var vehicle:TextField = this.welcomeText(rows[index][1], xPos + (enemy ? 18 : 258),
+                                                    yPos + 3, 145, 34, 24);
+            vehicle.textColor = color;
+         }
+      }
+
+      private function drawWelcomeBattleNotice(title:String) : void
+      {
+         var art:Graphics = this.welcomePageContent.graphics;
+         this.centeredWelcomeText("0 : 0", 760, 277, 240, 40, 31, true);
+         this.centeredWelcomeText("00:26", 610, 314, 540, 56, 50, true);
+         art.lineStyle();
+         art.beginFill(0x78934A);
+         art.drawRect(639, 292, 116, 5);
+         art.endFill();
+         art.beginFill(0xA65447);
+         art.drawRect(1005, 292, 116, 5);
+         art.endFill();
+         art.beginFill(0x1E2018, 0.94);
+         art.moveTo(642, 407);
+         art.lineTo(668, 377);
+         art.lineTo(1092, 377);
+         art.lineTo(1118, 407);
+         art.lineTo(1092, 437);
+         art.lineTo(668, 437);
+         art.lineTo(642, 407);
+         art.endFill();
+         art.beginFill(0xB99D65, 0.85);
+         art.drawRect(676, 377, 408, 2);
+         art.drawRect(550, 406, 82, 2);
+         art.drawRect(1128, 406, 82, 2);
+         art.endFill();
+         var caption:TextField = this.centeredWelcomeText(title, 725, 388, 355, 41, 32, true);
+         caption.multiline = false;
+         caption.wordWrap = false;
+         if(caption.textWidth > caption.width - 4)
+         {
+            caption.setTextFormat(new TextFormat(null, 32 * (caption.width - 4) / caption.textWidth));
+         }
+         art.beginFill(0xBDAD87);
+         art.drawCircle(708, 399, 5);
+         art.drawRoundRect(701, 405, 15, 11, 6);
+         art.endFill();
+         art.beginFill(0xE2D2A9);
+         art.drawCircle(694, 397, 6);
+         art.drawRoundRect(684, 404, 19, 14, 8);
+         art.endFill();
+      }
+
+      private function drawWelcomeExampleFrame() : void
+      {
+         var graphics:Graphics = this.welcomePageContent.graphics;
+         graphics.lineStyle(2, 0x6C6550, 0.9);
+         graphics.beginFill(0x24271F);
+         graphics.drawRect(72, 264, 1616, 200);
+         graphics.endFill();
+      }
+
+      private function drawWelcomeList(lines:Array) : Number
+      {
+         var yPos:Number = 489;
+         var graphics:Graphics = this.welcomePageContent.graphics;
+         graphics.lineStyle();
+         for each(var value:String in lines)
+         {
+            graphics.beginFill(0xB49B68);
+            graphics.drawRect(76, yPos + 13, 11, 11);
+            graphics.endFill();
+            var line:TextField = this.welcomeText(value, 102, yPos, 1580, 60, 33);
+            line.autoSize = "left";
+            yPos += line.height + 7;
+         }
+         return yPos;
       }
 
       override protected function onDispose() : void
@@ -270,6 +428,11 @@
             item.image.dispose();
          }
          this.welcomeImages = [];
+         if(this.welcomeBackCaption != null)
+         {
+            removeChild(this.welcomeBackCaption);
+            this.welcomeBackCaption = null;
+         }
          if(this.welcomeContent != null)
          {
             removeChild(this.welcomeContent);

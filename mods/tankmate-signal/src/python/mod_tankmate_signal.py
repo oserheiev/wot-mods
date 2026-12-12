@@ -605,15 +605,19 @@ def _welcome_payload():
     strings = _welcome_strings()
     whisper = _whisper_strings()
     battle_friends = _battle_friend_strings()
-    headings = [battle_friends.get('many', strings['headings'][0])] + strings['headings'][1:]
+    contacts_title, back, next_page, ally, enemy = strings['page_labels']
     message_key = 'message' if _whisper_hotkey_label else 'message_mouse'
-    return {'title': 'Tankmate Signal', 'intro': strings['intro'], 'headings': headings,
+    return {'title': 'Tankmate Signal', 'contactsTitle': contacts_title,
+            'friendsTitle': battle_friends.get('many', strings['headings'][0]),
+            'backLabel': back, 'nextLabel': next_page, 'allyLabel': ally, 'enemyLabel': enemy,
             'alerts': strings['alerts'], 'message': strings[message_key].format(
                 button=whisper['ready'], hotkey=_whisper_hotkey_label),
             'battle': strings['battle'],
-            'friends': battle_friends.get('welcome', ''),
+            'friends': strings.get('battle_note', battle_friends.get('welcome', '')),
+            'battleDetails': strings.get('battle_points') or [battle_friends[key] for key in
+                              ('battle_announcement', 'roster_highlight', 'battle_vehicle_highlight')
+                              if key in battle_friends],
             'settings': strings['settings'].format(mods=whisper['settings_mods']),
-            'preview': strings['preview'].format(button=whisper['settings_online_preview']),
             'gotIt': strings['got_it'],
             'shortcut': _whisper_hotkey_label, 'statusImage': _status_texture(True),
             'buttonImage': _whisper_texture('ready')}
