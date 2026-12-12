@@ -29,6 +29,20 @@ Use the **stock surface with the same purpose** as the reference. Match its visu
 - For a server-backed action, keep the stock identity, eligibility and lifetime. Revalidate at click time and prevent duplicate submissions. Remove the old view on scene change and let the stock model determine whether an active item should appear in the next scene.
 - For visual exploration, compare concepts at equal HUD scale with identical content. Vary layout, silhouette, or emphasis before adding material detail. Use generated art as a concept reference and keep interactive text, hit bounds, and states in the game UI.
 
+### Check one variant in the client before expanding
+
+For new UI, reuse the closest stock component and its renderer where they support the intended behavior. Derive alignment and width from the visible host component. When adapting a stock container for custom content, check that it can render and interact with the bundled content in the installed client before building the full view.
+
+For an approved concept, record the few visible details that define it, such as the anchor, text alignment, silhouette, and state feedback. Build one representative variant with its important states first. Compare a capture from WoT with the approved concept using the same content and on-screen scale. Resolve differences in those details before applying the design to the remaining variants.
+
+### Keep previews and gameplay in sync
+
+Share the gameplay renderer or layout rules with Settings and welcome previews where practical. Feed them the same text, option values, and visual states. A Settings preview reads pending edits when the setting is meant to preview immediately. Define intentional differences, such as a fixed-size Settings sample for a resizable HUD banner. Route demo clicks and hotkeys to simulated results without calling the live action. Update the welcome when the player-facing behavior or controls change, and check its example against the current game view.
+
+### Preserve stock state around mod actions
+
+For each native flow the mod extends, check the selected tab or recipient, focus, pending edits, and input ownership before and after the affected action. For actions that can be rejected, display success only after the client accepts the action, and check the rejection label, click behavior, and hotkey behavior together. See the [surface checks](references/client-surfaces.md#surface-checks) for concrete scenarios.
+
 ## Example
 
 For a banner style carousel, use native sound buttons for the previous and next actions as in the [shared Settings extension](../../mods/tankmate-signal/src/scaleform/SettingsWindowUI.mods.as). Localize the label and style names with the mod's English fallback. Both previews read the staged selection. Apply or OK saves its stable ID, and Cancel restores the saved selection. Compare the preview against Garage and battle frames at actual size.
