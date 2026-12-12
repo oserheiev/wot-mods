@@ -6,7 +6,7 @@ Tankmate Signal shows a plate and plays a chime when a friend comes online or go
 
 While the game is minimized, alerts pause and every friend status change is queued. The queued alerts appear in order when you restore the game and the hangar or battle HUD is visible.
 
-Online alerts include a message button in the Garage and battle. Hold Ctrl to use the mouse during battle, or press **Ctrl+T** while the alert is visible to message the player on the most recently displayed alert. Holding the shortcut sends once. After the client accepts the message for sending, the alert shows **Sent**. If the client rejects it, the button turns red, shows **Couldn’t send**, and becomes inactive. The shortcut hint disappears. Hovering over the active button keeps the alert visible while you use it.
+Online alerts include a message button in the Garage and battle. Hold Ctrl to use the mouse during battle, or press **Ctrl+T** while the alert is visible to message the player on the most recently displayed alert. Holding the shortcut sends once. After a send attempt, the button becomes inactive, and a centered result replaces the shortcut and button text. It shows **Sent** on a green background when the client accepts the message, or **Couldn’t send** on a red background when the client rejects it. Hovering over the active button keeps the alert visible while you use it.
 
 The Classic notification uses an angular panel with a profile silhouette, colored status indicator, and a bronze message area. Additional designs vary the layout, status marker, and message control. Clan tags appear beside the nickname when available from the game's contact data.
 
@@ -30,7 +30,7 @@ Open chats, game-retained history, and unsent drafts follow you between the Gara
 
 ## Welcome and settings
 
-On first launch, the classic native welcome explains the alerts and battle highlights, shows the existing banner, and displays your current message shortcut. It opens when the Garage has focus. **Got it** saves acknowledgement. **X** or **Esc** defers it until the next launch. When Frontline is also installed and both welcomes are due, they open one at a time. The welcome, Settings labels, alerts, and messages follow the client language across all 25 supported locales, with English as the fallback.
+On first launch, the classic native welcome explains the alerts and battle highlights, shows a Classic banner and your current message shortcut, and points you to the interactive preview. It opens when the Garage has focus. **Got it** saves acknowledgement. **X** or **Esc** defers it until the next launch. When Frontline is also installed and both welcomes are due, they open one at a time. The welcome, Settings labels, alerts, and messages follow the client language across all 25 supported locales, with English as the fallback.
 
 Open **Settings → Mods → Tankmate Signal**. Click **Message hotkey**, then press a key combination. Press **Backspace** or **Delete** while capturing to disable the shortcut, or **Esc** to cancel capture. Click the game's **Apply** or **OK** button to save and activate changes. Closing the window without applying discards your edits.
 
@@ -38,9 +38,9 @@ Open **Settings → Mods → Tankmate Signal**. Click **Message hotkey**, then p
 
 The **Contacts** group controls online and offline alerts and the message hotkey. The **In battle** group controls the battle-start announcement, highlights in the team lists, and a single switch for vehicle markers, minimap markers, and friend outlines. All four switches are on by default. From older configurations, turning off either markers or outlines leaves the combined switch off. The style and both previews share the **Banner style** group below.
 
-**Banner style** offers the Classic panel and nine additional designs. The arrows beside the two previews cycle through the styles. The name and position above the previews update immediately, along with your nickname, clan tag and pending shortcut on the cards. The selected style applies to new presence alerts after **Apply** or **OK**. **Preview online** and **Preview offline** show the sample on the HUD without applying changes. All previews are silent and available while the mod is disabled. The online sample's message area is passive.
+**Banner style** offers the Classic panel and seven additional designs. The arrows beside the two previews cycle through the styles. The name and position above the previews update immediately, along with your nickname, clan tag and pending shortcut on the cards. The selected style applies to new presence alerts after **Apply** or **OK**. **Preview online** and **Preview offline** show the sample on the HUD without applying changes. All previews are silent and available while the mod is disabled. On the online HUD sample, click **Message** or press the displayed shortcut to see the **Sent** state without opening a chat or sending a message. The offline sample has no message action.
 
-The additional styles scale with the display height. At 1920 × 1080, the widest banner is 400 px. On narrower displays, each banner uses up to 22% of the screen width. The artwork and text scale together so the banner keeps its proportions.
+**Banner size** offers 85%, 100%, and 115%, with 100% as the default. The HUD preview uses the pending size immediately. The inline samples use a fixed size for comparing styles. Apply or OK saves the setting for new presence alerts. The size applies to the Classic panel and all additional styles. The artwork and text scale together within the available HUD space. At 1920 × 1080, the widest additional style at 100% is 400 px.
 
 From the Garage, **Show welcome** opens the welcome again. Closing it returns you to the same Settings tab with your pending edits.
 
@@ -65,7 +65,7 @@ To uninstall, close WoT and remove `tankmate-signal.wotmod` from the correspondi
 
 ## Test the notification
 
-Open **Settings → Mods → Tankmate Signal** and click **Preview online** or **Preview offline** in the Garage or during a battle replay. Both buttons work without applying changes.
+Open **Settings → Mods → Tankmate Signal** and click **Preview online** or **Preview offline** in the Garage or during a battle replay. Both buttons work without applying changes. Try the message button, reopen the online preview, then try the displayed shortcut. In both cases the banner should display **Sent** and hide the shortcut hint.
 
 If the sample is missing, search the game's `game.log` for `tankmate-signal.wotmod` to check whether WoT accepted the package, then for `[TankmateSignal]` to check mod initialization and alerts. A `compression not supported` error means the package should be rebuilt with this installer. WoT Safe Mode disables mods.
 

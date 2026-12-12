@@ -33,6 +33,8 @@
       private var tankmateNextStyle:SoundButtonEx;
       private var tankmateStyleName:TextField;
       private var tankmateStylePosition:TextField;
+      private var tankmateSizeLabel:TextField;
+      private var tankmateSize:DropdownMenu;
       private var tankmatePreviewGroup:Sprite;
       private var tankmatePreviewCaptions:Array = [];
       private var tankmatePreviewArt:Sprite;
@@ -59,7 +61,7 @@
       private static const PREVIEW_ONLINE_WIDTH:Number = 390;
       private static const PREVIEW_OFFLINE_WIDTH:Number = 260;
       private static const PREVIEW_COLUMN_GAP:Number = 12;
-      private static const PREVIEW_ART_HEIGHT:Number = 100;
+      private static const PREVIEW_ART_HEIGHT:Number = 86;
 
       override protected function configUI() : void
       {
@@ -196,7 +198,16 @@
          this.tankmatePane.addChild(this.tankmateContent);
          this.tankmateContactsGroup = this.makeTankmateFieldSet(16, 86, 377, 139);
          this.tankmateBattleGroup = this.makeTankmateFieldSet(409, 86, 377, 139);
-         this.tankmateBannerGroup = this.makeTankmateFieldSet(16, 241, 770, 222);
+         this.tankmateBannerGroup = this.makeTankmateFieldSet(16, 241, 770, 243);
+         this.tankmateSizeLabel = this.makeTankmateText();
+         this.tankmateSizeLabel.y = 262;
+         this.tankmateSizeLabel.height = 24;
+         this.tankmateSizeLabel.visible = false;
+         this.tankmateContent.addChild(this.tankmateSizeLabel);
+         this.tankmateSize = this.makePanelMenu(this.tankmateContent, 259, 3);
+         this.tankmateSize.width = 126;
+         this.tankmateSize.visible = false;
+         this.tankmateSize.addEventListener(ListEvent.INDEX_CHANGE, this.onTankmateSize, false, 0, true);
 
          this.tankmateLabel = this.makeTankmateText();
          this.tankmateLabel.x = 32;
@@ -230,17 +241,17 @@
          this.tankmateDescription.wordWrap = true;
          this.tankmateContent.addChild(this.tankmateDescription);
          this.tankmateWelcome = this.makeWelcomeButton(this.tankmateContent, TANKMATE_LINK);
-         this.tankmateWelcome.y = 477;
+         this.tankmateWelcome.y = 491;
          this.tankmateStyleName = this.makeTankmateText();
          this.tankmateStyleName.x = 201;
-         this.tankmateStyleName.y = 261;
+         this.tankmateStyleName.y = 294;
          this.tankmateStyleName.width = 400;
          this.tankmateStyleName.height = 24;
          this.tankmateStyleName.defaultTextFormat = new TextFormat("$TextFont", 15, 0xE2DFCD, null, null, null, null, null, "center");
          this.tankmateContent.addChild(this.tankmateStyleName);
          this.tankmateStylePosition = this.makeTankmateText();
-         this.tankmateStylePosition.x = 665;
-         this.tankmateStylePosition.y = 262;
+         this.tankmateStylePosition.x = 651;
+         this.tankmateStylePosition.y = 295;
          this.tankmateStylePosition.width = 97;
          this.tankmateStylePosition.height = 24;
          this.tankmateStylePosition.defaultTextFormat = new TextFormat("$TextFont", 13, 0xBDB6A3, null, null, null, null, null, "right");
@@ -249,9 +260,9 @@
          this.tankmatePreviousStyle = this.makeStyleArrow(160, -1);
          this.tankmateNextStyle = this.makeStyleArrow(610, 1);
          this.tankmateOnlinePreview = this.makePanelButton(this.tankmateContent,
-            this.tankmatePreviewGroup.x + this.tankmatePreviewCaptions[0].x, 429);
+            this.tankmatePreviewGroup.x + this.tankmatePreviewCaptions[0].x, 446);
          this.tankmateOfflinePreview = this.makePanelButton(this.tankmateContent,
-            this.tankmatePreviewGroup.x + this.tankmatePreviewCaptions[1].x, 429);
+            this.tankmatePreviewGroup.x + this.tankmatePreviewCaptions[1].x, 446);
          this.tankmateOnlinePreview.addEventListener(ButtonEvent.CLICK, this.onTankmatePreview, false, 0, true);
          this.tankmateOfflinePreview.addEventListener(ButtonEvent.CLICK, this.onTankmatePreview, false, 0, true);
          this.buildTankmateFeatures();
@@ -310,7 +321,7 @@
       {
          var group:Sprite = new Sprite();
          group.x = 24;
-         group.y = 293;
+         group.y = 325;
          group.mouseEnabled = false;
          group.mouseChildren = false;
          group.visible = false;
@@ -546,7 +557,7 @@
       {
          var holder:Sprite = new Sprite();
          holder.x = left;
-         holder.y = 259;
+         holder.y = 292;
          // ButtonBlack uses a fixed-width timeline skin. Scale the holder to keep its hit area inside the gutter.
          holder.scaleX = 0.2;
          this.tankmateContent.addChild(holder);
@@ -782,6 +793,10 @@
          this.tankmateFieldSet.visible = !this.tankmateContent.visible;
          this.frontlineContent.visible = selected == "frontline";
          this.wwiiFactsContent.visible = selected == "wwiiFacts";
+         if(!this.tankmateContent.visible && this.tankmateSize.isOpen())
+         {
+            this.tankmateSize.close();
+         }
          if(!this.tankmateContent.visible && this.tankmateCapture)
          {
             this.tankmateCapture = false;
@@ -851,6 +866,10 @@
          }
          if(this.tankmatePane != null)
          {
+            if(!active && this.tankmateSize.isOpen())
+            {
+               this.tankmateSize.close();
+            }
             this.tankmatePane.visible = active;
          }
          view.visible = !active;
@@ -897,6 +916,22 @@
          }
          this.setPanelButtonLabel(this.tankmateOnlinePreview, data.onlinePreviewLabel);
          this.setPanelButtonLabel(this.tankmateOfflinePreview, data.offlinePreviewLabel);
+         var sizes:Array = data.bannerSizeLabels as Array;
+         this.tankmateSizeLabel.visible = this.tankmateSize.visible = sizes != null && sizes.length > 0;
+         if(this.tankmateSize.visible)
+         {
+            this.tankmateSizeLabel.text = data.bannerSizeLabel;
+            var sizeLabelWidth:Number = Math.ceil(this.tankmateSizeLabel.textWidth) + 4;
+            this.tankmateSizeLabel.width = sizeLabelWidth;
+            this.tankmateSizeLabel.x = Math.round((TANKMATE_CONTENT_WIDTH - sizeLabelWidth
+               - 12 - this.tankmateSize.width) / 2);
+            this.tankmateSize.x = this.tankmateSizeLabel.x + sizeLabelWidth + 12;
+            if(this.tankmateSize.dataProvider.length == 0)
+            {
+               this.tankmateSize.dataProvider = this.panelChoices(sizes);
+            }
+            this.tankmateSize.selectedIndex = int(data.bannerSize);
+         }
          var styles:Array = data.bannerStyleLabels as Array;
          var hasStyle:Boolean = styles != null && styles.length > 0;
          this.tankmateBannerGroup.showLabel = hasStyle;
@@ -945,6 +980,16 @@
             {action:"preview_banner", online:event.currentTarget == this.tankmateOnlinePreview});
       }
 
+      private function onTankmateSize(event:ListEvent) : void
+      {
+         if(!this.tankmateSync && this.tankmateActive && this.tankmateContent.visible
+            && this.tankmateSize.visible && event.index >= 0)
+         {
+            onSettingsChangeS(this.settingsLink(this.tankmateState, TANKMATE_LINK),
+               {action:"banner_size", index:event.index});
+         }
+      }
+
       private function onTankmateStyle(event:ButtonEvent) : void
       {
          if(!this.tankmateSync && this.tankmateActive && this.tankmateContent.visible
@@ -991,6 +1036,12 @@
             this.tankmateContactsGroup.dispose();
             this.tankmateBattleGroup.dispose();
             this.tankmateBannerGroup.dispose();
+            this.tankmateSize.removeEventListener(ListEvent.INDEX_CHANGE, this.onTankmateSize);
+            if(this.tankmateSize.isOpen())
+            {
+               this.tankmateSize.close();
+            }
+            this.tankmateSize.dispose();
             for each(var box:CheckBox in this.tankmateFeatureControls)
             {
                box.removeEventListener(Event.SELECT, this.onTankmateFeature);

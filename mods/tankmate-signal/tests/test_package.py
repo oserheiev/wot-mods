@@ -6,7 +6,7 @@ import unittest
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 from tools.verify_package import (
-    ASSETS, BANNER_ART, BANNER_STYLES, BANNER_TEXT_NAMES, BANNER_TEXT_SIZES, BATTLE_FRIEND_LABELS,
+    ASSETS, BANNER_ART, BANNER_RESULT_DIMENSIONS, BANNER_STYLES, BANNER_TEXT_NAMES, BANNER_TEXT_SIZES, BATTLE_FRIEND_LABELS,
     BATTLE_FRIEND_MOVIES, BATTLE_UI, LABELS, MANIFEST,
     SETTINGS_UI, TEXTURES, WELCOME_UI, verify_package,
 )
@@ -53,6 +53,10 @@ class PackageTests(unittest.TestCase):
                         content = content[:16] + struct.pack(">I", BANNER_DIMENSIONS[name][0]) + content[20:]
                     if name == changed_artwork:
                         content += b"modified artwork"
+                elif name in BANNER_RESULT_DIMENSIONS:
+                    width, height = BANNER_RESULT_DIMENSIONS[name]
+                    png_width = width - 1 if name == wrong_dimensions else width
+                    content += struct.pack(">I4sII", 13, b"IHDR", png_width, height)
                 elif name == BANNER_TEXT_SIZES:
                     content = json.dumps(caption_sizes)
                 elif (stem := Path(name).stem) in caption_sizes:
@@ -104,7 +108,7 @@ class PackageTests(unittest.TestCase):
             verify_package(self.package)
 
     def test_rejects_banner_artwork_replaced_with_a_different_texture(self):
-        self.write_package(changed_artwork=TEXTURES + "plate-33-online.png")
+        self.write_package(changed_artwork=TEXTURES + "plate-31-online.png")
         with self.assertRaisesRegex(ValueError, "Packaged banner artwork differs from source"):
             verify_package(self.package)
 

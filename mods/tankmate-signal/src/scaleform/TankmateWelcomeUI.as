@@ -48,7 +48,6 @@
                if(welcomeContent != null)
                {
                   welcomeContent.scaleX = welcomeContent.scaleY = width / DESIGN_WIDTH;
-                  sizeWelcomeButton();
                }
                invalidateLayout();
             }
@@ -60,13 +59,14 @@
       {
          textField.visible = false;
          super.applyLayout();
-         thirdBtn.x = Math.round((width - thirdBtn.width) / 2);
-         thirdBtn.y = Math.round(329 * fitScale);
       }
 
-      private function sizeWelcomeButton() : void
+      override protected function layoutButtons(backgroundHeight:Number) : void
       {
-         thirdBtn.setSize(Math.round(BUTTON_WIDTH * fitScale), Math.round(BUTTON_HEIGHT * fitScale));
+         var buttonWidth:Number = Math.round(BUTTON_WIDTH * fitScale);
+         thirdBtn.setSize(buttonWidth, Math.round(BUTTON_HEIGHT * fitScale));
+         thirdBtn.x = Math.round((width - buttonWidth) / 2);
+         thirdBtn.y = Math.round(backgroundHeight);
          thirdBtn.validateNow();
       }
 
@@ -138,13 +138,11 @@
          this.welcomeInput.addEventListener(InputEvent.INPUT, this.onWelcomeInput, false, 1000, true);
          this.welcomeContent.scaleX = this.welcomeContent.scaleY = width / DESIGN_WIDTH;
          thirdBtn.dynamicSizeByText = false;
-         thirdBtn.useHtmlText = true;
-         thirdBtn.label = '<font face="$TitleFont" size="15" color="#F0E2C0">' + data.gotIt + '</font>';
+         thirdBtn.autoSize = "none";
          thirdBtn.textField.autoSize = "center";
          thirdBtn.usePreventUpdateTextScale = true;
-         thirdBtn.textYPadding = -1;
+         thirdBtn.label = data.gotIt;
          thirdBtn.bgMc.transform.colorTransform = new ColorTransform(1.05, 0.72, 0.4, 1, 18, 2, 0);
-         sizeWelcomeButton();
          this.welcomeContent.mouseEnabled = false;
          this.welcomeContent.mouseChildren = false;
          addChild(this.welcomeContent);
@@ -213,7 +211,7 @@
          welcomeContent.addChild(banner);
 
          var positions:Array = [72, 632, 1244];
-         var bodies:Array = [data.alerts, data.message, data.settings];
+         var bodies:Array = [data.friends ? data.friends : data.alerts, data.message, data.settings];
          for(var i:int = 0; i < 3; i++)
          {
             var badge:Sprite = new Sprite();
@@ -242,12 +240,17 @@
             if(i == 0 && data.friends)
             {
                body.autoSize = "left";
-               this.welcomeText(data.friends, body.x, body.y + body.height + 16, bodyWidth, 170, 34);
+               this.welcomeText(data.alerts, body.x, body.y + body.height + 16, bodyWidth, 170, 34);
             }
             else if(i == 1)
             {
                body.autoSize = "left";
                this.welcomeText(data.battle, body.x, body.y + body.height + 16, bodyWidth, 132, 34);
+            }
+            else if(i == 2 && data.preview)
+            {
+               body.autoSize = "left";
+               this.welcomeText(data.preview, body.x, body.y + body.height + 16, bodyWidth, 200, 34);
             }
          }
          invalidateLayout();
