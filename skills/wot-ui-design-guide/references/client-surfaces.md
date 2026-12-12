@@ -61,6 +61,17 @@ Prefer the host's semantic CSS variables when extending a Gameface component. Th
 - For a Scaleform change, read the matching Python DAAPI/registration code, native ActionScript, timeline bounds, and component library. Use the repository's builders for extraction and rebuild. FFDec 26.5.0 with `playerglobal32_0.swc` and Java 17+ are the documented build requirements for the shared Settings movie.
 - Record the client build, mode, UI scale and locale, the stock reference and which rendered and interaction checks were observed. A saved screenshot establishes appearance in that capture. Source inspection establishes an API contract. A replay, a live test, and mocked tests each verify different parts of a change.
 
+### Surface checks
+
+Use the scenarios that exercise the changed behavior.
+
+| Surface | Scenario in the installed client |
+|---|---|
+| Settings and hotkeys | Change a value in an inner mod section. After Apply, check that the same tab, mod, and section stay open. Check that Cancel restores the saved value, OK saves and closes, and the saved value survives a restart. If key capture changes, enter a long combination on a physical keyboard and verify its immediate display where staged edits are previewed. If capture could not be exercised, record it as unverified. |
+| Welcome and previews | Open the welcome on first launch, acknowledge it, then reopen it from Settings with a pending edit. Check that closing the welcome returns to the same section with the edit intact. Compare the preview with the live element at the same effective scale, accounting for intentionally fixed-size samples. Try a long localized label, a non-Latin locale, and a second supported viewport or UI scale for layout changes. For interactive demos, verify that click and hotkey show the intended outcome without sending or submitting anything. |
+| Battle chat and actions | Start with a stock recipient selected. Open chat and switch into and out of the mod conversation. Check that opening chat preserves the stock recipient and that text entry, history, and focus still work. Compare the tab strip and picker edges with the actual input field and check inactive fade. For a live action, exercise acceptance and rejection and check that the label, appearance, click target, and shortcut agree in each state. |
+| Timed HUD overlays and replays | Identify the point where the HUD is ready and the overlay is visible to the player. For overlays with a minimum visible duration, test late loading and minimize/restore across the countdown or expiry and check the actual visible duration and exit animation. If a replay preview substitutes identities or other sample data, label the demo in the client or clearly in the replay instructions. |
+
 ## Repository examples
 
 - [Shared Mods registry and welcome lifecycle](../../../shared/mod-ui/mod_ui.py)
