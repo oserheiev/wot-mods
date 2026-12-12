@@ -1,4 +1,6 @@
+import hashlib
 import importlib.util
+import json
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
@@ -98,3 +100,43 @@ class BattleFriendTests(unittest.TestCase):
         battle.update_edge(SimpleNamespace(id=16))
         self.assertEqual(stock.updateColors.call_count, 2)
         self.assertIsNone(battle.edge_tint)
+
+    def test_marker_movie_is_used_only_over_the_stock_movie(self):
+        metadata = json.dumps({"base_swf_sha256": hashlib.sha256(b"stock").hexdigest()})
+
+        def switched(stock, current="battleVehicleMarkersApp.swf"):
+            sections = {friends.MARKERS_METADATA: SimpleNamespace(asBinary=metadata.encode())}
+            if stock is not None:
+                sections[friends.MARKERS_PATH] = SimpleNamespace(asBinary=stock)
+            manager = SimpleNamespace(MARKERS_MANAGER_SWF=current)
+            result = friends.use_marker_movie(manager, SimpleNamespace(openSection=sections.get))
+            return result, manager.MARKERS_MANAGER_SWF
+
+        self.assertEqual(switched(b"stock"), (True, "tankmateVehicleMarkers.swf"))
+        self.assertEqual(switched(b"another mod"), (False, "battleVehicleMarkersApp.swf"))
+        self.assertEqual(switched(None), (False, "battleVehicleMarkersApp.swf"))
+        self.assertEqual(switched(b"stock", "other.swf"), (False, "other.swf"))
+
+    def test_markers_of_another_movie_are_not_called(self):
+        battle = friends.BattleFriends.__new__(friends.BattleFriends)
+        battle.plugin = Mock()
+        battle.marker_colors = {}
+        battle.marker_movie = False
+
+        battle.update_markers({12: friends.ALLY})
+
+        battle.plugin.invokeMarker.assert_not_called()
+
+    def test_team_lists_stay_untouched_with_xvm(self):
+        battle = friends.BattleFriends.__new__(friends.BattleFriends)
+        battle.panel = Mock()
+        battle.errors = set()
+        battle.xvm = lambda: True
+
+        battle.tint_team_lists({"12": friends.ALLY})
+        battle.panel.listLeft.tintTankmateFriends.assert_not_called()
+
+        battle.xvm = lambda: False
+        battle.tint_team_lists({"12": friends.ALLY})
+        battle.panel.listLeft.tintTankmateFriends.assert_called_once_with({"12": friends.ALLY})
+        battle.panel.listRight.tintTankmateFriends.assert_called_once_with({"12": friends.ALLY})

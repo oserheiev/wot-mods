@@ -16,6 +16,12 @@ The button and message follow the current game language, with English as a fallb
 
 In Standard, Encounter, and Assault Random Battles, a friend outside your Platoon is turquoise on your team and pink on the opposing team. The colors appear in the team lists, on the markers and health bars above vehicles, and on visible minimap markers. Aiming at a friend uses their color for the stock vehicle outline. Friends who join your Dynamic Platoon take the stock Platoon colors. If they leave, their friend color returns.
 
+### With XVM
+
+XVM draws its own team lists and vehicle markers, so Tankmate Signal leaves their colors alone. Minimap markers and the aiming outline keep the friend colors, and the announcement, alerts and messaging work as usual. The Settings labels and the welcome say so when XVM is installed. To color friends in XVM's own elements, use its `{{friend}}` macro in the XVM configuration.
+
+Vehicle marker colors use the mod's own movie, `tankmateVehicleMarkers.swf`, and only while the client would load the stock marker movie. Another mod that replaces that movie keeps its markers. `python.log` records whether marker colors are enabled.
+
 When at least one friend outside your Platoon is in the battle, a silent notice appears below the countdown without naming players. It stays through the countdown and disappears at battle start once it has been visible for at least 10 seconds. If the countdown is too short or the HUD is hidden, the notice can stay after battle start to complete its visible time. The notice can appear alongside the WWII Facts card.
 
 To preview the announcement and colors in a replay, close the game and set `"replay_friend_sample": true` in `mods/configs/tankmate_signal.json`. In a supported replay the mod highlights up to three recorded players on each team outside your Platoon. Remove the flag or set it to `false` to turn off the demonstration. Live battles use your friends list.

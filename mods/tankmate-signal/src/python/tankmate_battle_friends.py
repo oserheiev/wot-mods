@@ -1,9 +1,35 @@
 """Identify friends in the live battle roster and time the countdown announcement."""
 
+import hashlib
+import json
+
 ALLY = 0x42E8D0
 ENEMY = 0xFF69AB
 MINIMUM_VISIBLE = 10.0
 RANDOM_RULES = ('ctf', 'domination', 'assault')
+
+STOCK_MARKERS = 'battleVehicleMarkersApp.swf'
+TANKMATE_MARKERS = 'tankmateVehicleMarkers.swf'
+MARKERS_PATH = 'gui/flash/' + STOCK_MARKERS
+MARKERS_METADATA = 'gui/maps/icons/tankmate_signal/battle-vehicle-markers.build.json'
+
+
+def use_marker_movie(manager, resources):
+    """Load our marker movie only where the client would have loaded the stock one.
+
+    A package may not ship a movie under another mod's path, so ours has its own name. XVM and other
+    marker mods replace the stock path, and then their movie has to stay.
+    """
+    if manager.MARKERS_MANAGER_SWF != STOCK_MARKERS:
+        return False
+    movie = resources.openSection(MARKERS_PATH)
+    metadata = resources.openSection(MARKERS_METADATA)
+    if movie is None or metadata is None:
+        return False
+    if hashlib.sha256(movie.asBinary).hexdigest() != json.loads(metadata.asBinary)['base_swf_sha256']:
+        return False
+    manager.MARKERS_MANAGER_SWF = TANKMATE_MARKERS
+    return True
 
 
 def friend_colors(arena, friend_ids, own_account):
@@ -63,18 +89,22 @@ class Announcement(object):
 
 
 class BattleFriends(object):
-    def __init__(self, clock, friends, own_account, strings, options, log):
+    def __init__(self, clock, friends, own_account, strings, options, log, xvm):
         import BigWorld
         import Math
+        import ResMgr
         import Windowing
         from Avatar import PlayerAvatar
         from constants import ARENA_BONUS_TYPE, ARENA_GUI_TYPE, ARENA_PERIOD
         from gui.Scaleform.daapi.view.battle.classic.page import ClassicPage
+        from gui.Scaleform.daapi.view.battle.shared.markers2d.manager import MarkersManager
         from gui.Scaleform.daapi.view.battle.shared.markers2d.vehicle_plugins import VehicleMarkerPlugin
         from helpers import EdgeDetectColorController
 
         self.clock, self.friends, self.own_account = clock, friends, own_account
         self.strings, self.options, self.log = strings, options, log
+        self.xvm = xvm
+        self.markers_manager = MarkersManager
         self.windowing, self.world = Windowing, BigWorld
         self.edge_controller = EdgeDetectColorController
         # Native Highlighter uses slot 1 for enemies and slot 2 for allies.
@@ -97,6 +127,9 @@ class BattleFriends(object):
         self.panel = None
         self.hooks = []
         self.errors = set()
+        self.marker_movie = self.safe('marker movie', use_marker_movie, MarkersManager, ResMgr)
+        log('vehicle marker colors %s' % ('enabled' if self.marker_movie
+                                          else 'disabled: the stock marker movie is replaced or unreadable'))
         self.hook(ClassicPage, '_populate', self.page_populate)
         self.hook(ClassicPage, '_dispose', self.page_dispose)
         self.hook(VehicleMarkerPlugin, 'start', self.marker_start)
@@ -180,7 +213,7 @@ class BattleFriends(object):
         return getattr(self.flash, method)(*args)
 
     def update_markers(self, colors):
-        if self.plugin is None:
+        if self.plugin is None or not self.marker_movie:
             return
         previous = self.marker_colors
         current = {}
@@ -200,8 +233,7 @@ class BattleFriends(object):
         self.eligible = {}
         self.safe('vehicle outline', self.update_edge, None)
         self.safe('vehicle markers', self.update_markers, {})
-        if self.panel is not None:
-            self.safe('team lists', self.update_roster, None)
+        self.tint_team_lists(None)
         if self.flash is not None:
             self.safe('minimap', self.call_flash, 'as_tintTankmateMinimap', None)
             self.safe('announcement', self.call_flash, 'as_updateTankmateFriendNotice', '')
@@ -212,6 +244,8 @@ class BattleFriends(object):
         self.view = None
         self.clear()
         self.windowing.removeWindowAccessibilityHandler(self.accessibility_changed)
+        if self.marker_movie and self.markers_manager.MARKERS_MANAGER_SWF == TANKMATE_MARKERS:
+            self.markers_manager.MARKERS_MANAGER_SWF = STOCK_MARKERS
         for cls, name, patched, original, owned in reversed(self.hooks):
             current = getattr(cls, name)
             if getattr(current, 'im_func', current) is patched:
@@ -225,6 +259,11 @@ class BattleFriends(object):
     def flash_of(view, alias):
         component = view.getComponent(alias)
         return component.flashObject if component is not None and component._isDAAPIInited() else None
+
+    def tint_team_lists(self, colors):
+        # XVM draws its own team lists.
+        if self.panel is not None and not self.xvm():
+            self.safe('team lists', self.update_roster, colors)
 
     def update_roster(self, colors):
         for side in (self.panel.listLeft, self.panel.listRight):
@@ -254,9 +293,8 @@ class BattleFriends(object):
         marker_colors = self.eligible if options['battle_vehicle_highlight'] else {}
         self.safe('vehicle markers', self.update_markers, marker_colors)
         self.panel = self.flash_of(view, 'playersPanel')
-        if self.panel is not None:
-            self.safe('team lists', self.update_roster,
-                      self.flash_colors(self.eligible) if options['roster_highlight'] and self.eligible else None)
+        self.tint_team_lists(self.flash_colors(self.eligible)
+                             if options['roster_highlight'] and self.eligible else None)
         self.flash = self.flash_of(view, 'battleMessenger')
         if self.flash is not None:
             self.safe('minimap', self.call_flash, 'as_tintTankmateMinimap',

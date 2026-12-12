@@ -8,7 +8,10 @@
     "battle_vehicle_highlight": "Značky vozidel, minimapa a obrysy",
     "one": "Přítel v bitvě",
     "many": "Přátelé v bitvě",
-    "welcome": "V náhodných bitvách se zvýrazní přátelé mimo vaši četu v obou týmech."
+    "welcome": "V náhodných bitvách se zvýrazní přátelé mimo vaši četu v obou týmech.",
+    "xvm_roster_highlight": "Seznamy týmů: s XVM beze změny",
+    "xvm_battle_vehicle_highlight": "Značky na minimapě a obrysy",
+    "xvm_welcome": "S XVM zůstávají seznamy týmů a značky nad vozidly v původních barvách."
   },
   "da": {
     "contacts": "Kontakter",
@@ -19,7 +22,10 @@
     "battle_vehicle_highlight": "Mærker på køretøjer og minikort samt konturer",
     "one": "En ven i kampen",
     "many": "Venner i kampen",
-    "welcome": "I tilfældige kampe fremhæves venner uden for din deling på begge hold."
+    "welcome": "I tilfældige kampe fremhæves venner uden for din deling på begge hold.",
+    "xvm_roster_highlight": "Holdlister: uændret med XVM",
+    "xvm_battle_vehicle_highlight": "Mærker på minikortet og konturer",
+    "xvm_welcome": "Med XVM beholder holdlisterne og mærkerne over køretøjerne deres normale farver."
   },
   "de": {
     "contacts": "Kontakte",
@@ -30,7 +36,10 @@
     "battle_vehicle_highlight": "Fahrzeug- und Minikartenmarker und Umrisse",
     "one": "Freund im Gefecht",
     "many": "Freunde im Gefecht",
-    "welcome": "In Zufallsgefechten werden Freunde außerhalb deines Zuges in beiden Teams markiert."
+    "welcome": "In Zufallsgefechten werden Freunde außerhalb deines Zuges in beiden Teams markiert.",
+    "xvm_roster_highlight": "Teamlisten: mit XVM unverändert",
+    "xvm_battle_vehicle_highlight": "Minikartenmarker und Umrisse",
+    "xvm_welcome": "Mit XVM behalten Teamlisten und Fahrzeugmarker ihre gewohnten Farben."
   },
   "en": {
     "contacts": "Contacts",
@@ -41,7 +50,10 @@
     "battle_vehicle_highlight": "Vehicle and minimap markers and outlines",
     "one": "Friend in battle",
     "many": "Friends in battle",
-    "welcome": "In Random Battles, friends outside your Platoon are highlighted on both teams."
+    "welcome": "In Random Battles, friends outside your Platoon are highlighted on both teams.",
+    "xvm_roster_highlight": "Team lists: unchanged with XVM",
+    "xvm_battle_vehicle_highlight": "Minimap markers and outlines",
+    "xvm_welcome": "With XVM, team lists and vehicle markers keep their usual colors."
   },
   "es": {
     "contacts": "Contactos",
@@ -52,7 +64,10 @@
     "battle_vehicle_highlight": "Marcadores de vehículos y minimapa y contornos",
     "one": "Un amigo en batalla",
     "many": "Amigos en batalla",
-    "welcome": "En batallas aleatorias se resaltan los amigos de ambos equipos que no están en tu pelotón."
+    "welcome": "En batallas aleatorias se resaltan los amigos de ambos equipos que no están en tu pelotón.",
+    "xvm_roster_highlight": "Listas de equipos: sin cambios con XVM",
+    "xvm_battle_vehicle_highlight": "Marcadores del minimapa y contornos",
+    "xvm_welcome": "Con XVM, las listas de equipos y los marcadores de vehículos mantienen sus colores habituales."
   },
   "et": {
     "contacts": "Kontaktid",
@@ -63,7 +78,10 @@
     "battle_vehicle_highlight": "Tankide ja minikaardi märgid ning piirjooned",
     "one": "Sõber lahingus",
     "many": "Sõbrad lahingus",
-    "welcome": "Juhulahingutes tõstetakse mõlemas meeskonnas esile sõbrad, kes pole sinu rühmas."
+    "welcome": "Juhulahingutes tõstetakse mõlemas meeskonnas esile sõbrad, kes pole sinu rühmas.",
+    "xvm_roster_highlight": "Meeskonnaloendid: XVM-iga muutmata",
+    "xvm_battle_vehicle_highlight": "Minikaardi märgid ja piirjooned",
+    "xvm_welcome": "XVM-iga jäävad meeskonnaloendid ja tankide märgid tavalistesse värvidesse."
   },
   "fi": {
     "contacts": "Yhteystiedot",
@@ -74,7 +92,10 @@
     "battle_vehicle_highlight": "Vaunujen ja pienoiskartan merkit sekä ääriviivat",
     "one": "Kaveri taistelussa",
     "many": "Kavereita taistelussa",
-    "welcome": "Satunnaistaisteluissa oman ryhmäsi ulkopuoliset kaverit korostetaan molemmilla puolilla."
+    "welcome": "Satunnaistaisteluissa oman ryhmäsi ulkopuoliset kaverit korostetaan molemmilla puolilla.",
+    "xvm_roster_highlight": "Joukkuelistat: XVM:n kanssa ennallaan",
+    "xvm_battle_vehicle_highlight": "Pienoiskartan merkit ja ääriviivat",
+    "xvm_welcome": "XVM:n kanssa joukkuelistat ja vaunujen merkit säilyttävät tavalliset värinsä."
   },
   "fr": {
     "contacts": "Contacts",
@@ -85,7 +106,10 @@
     "battle_vehicle_highlight": "Marqueurs véhicule et minicarte et contours",
     "one": "Un ami en bataille",
     "many": "Des amis en bataille",
-    "welcome": "En batailles aléatoires, les amis hors de votre peloton sont mis en évidence dans les deux équipes."
+    "welcome": "En batailles aléatoires, les amis hors de votre peloton sont mis en évidence dans les deux équipes.",
+    "xvm_roster_highlight": "Listes d’équipes : inchangées avec XVM",
+    "xvm_battle_vehicle_highlight": "Marqueurs minicarte et contours",
+    "xvm_welcome": "Avec XVM, les listes d’équipes et les marqueurs de véhicules gardent leurs couleurs habituelles."
   },
   "hu": {
     "contacts": "Névjegyek",
@@ -96,7 +120,10 @@
     "battle_vehicle_highlight": "Jelzők a tankokon és a kistérképen, körvonalak",
     "one": "Barát a csatában",
     "many": "Barátok a csatában",
-    "welcome": "Véletlen csatákban mindkét csapatban kiemeljük a szakaszodon kívüli barátaidat."
+    "welcome": "Véletlen csatákban mindkét csapatban kiemeljük a szakaszodon kívüli barátaidat.",
+    "xvm_roster_highlight": "Csapatlisták: XVM-mel változatlan",
+    "xvm_battle_vehicle_highlight": "Kistérképjelzők és körvonalak",
+    "xvm_welcome": "XVM mellett a csapatlisták és a tankok jelzői a megszokott színűek maradnak."
   },
   "it": {
     "contacts": "Contatti",
@@ -107,7 +134,10 @@
     "battle_vehicle_highlight": "Indicatori sui carri e sulla minimappa e contorni",
     "one": "Un amico in battaglia",
     "many": "Amici in battaglia",
-    "welcome": "Nelle Battaglie Casuali vengono evidenziati gli amici fuori dal tuo Plotone, in entrambe le squadre."
+    "welcome": "Nelle Battaglie Casuali vengono evidenziati gli amici fuori dal tuo Plotone, in entrambe le squadre.",
+    "xvm_roster_highlight": "Elenchi squadre: invariati con XVM",
+    "xvm_battle_vehicle_highlight": "Indicatori sulla minimappa e contorni",
+    "xvm_welcome": "Con XVM, gli elenchi delle squadre e gli indicatori sui carri mantengono i colori abituali."
   },
   "ja": {
     "contacts": "連絡先",
@@ -118,7 +148,10 @@
     "battle_vehicle_highlight": "車輌・ミニマップのマーカーと輪郭",
     "one": "戦闘にフレンドがいます",
     "many": "戦闘に複数のフレンドがいます",
-    "welcome": "ランダム戦では、自分の小隊にいないフレンドが両チームで強調表示されます。"
+    "welcome": "ランダム戦では、自分の小隊にいないフレンドが両チームで強調表示されます。",
+    "xvm_roster_highlight": "チーム一覧：XVM使用時は変更なし",
+    "xvm_battle_vehicle_highlight": "ミニマップのマーカーと輪郭",
+    "xvm_welcome": "XVM使用時、チーム一覧と車輌マーカーの色は変わりません。"
   },
   "ko": {
     "contacts": "연락처",
@@ -129,7 +162,10 @@
     "battle_vehicle_highlight": "전차 및 미니맵 표식과 윤곽선",
     "one": "전투에 친구가 있습니다",
     "many": "전투에 여러 친구가 있습니다",
-    "welcome": "무작위 전투에서 내 소대에 속하지 않은 친구는 양 팀에서 강조 표시됩니다."
+    "welcome": "무작위 전투에서 내 소대에 속하지 않은 친구는 양 팀에서 강조 표시됩니다.",
+    "xvm_roster_highlight": "팀 목록: XVM 사용 시 변경 없음",
+    "xvm_battle_vehicle_highlight": "미니맵 표식과 윤곽선",
+    "xvm_welcome": "XVM 사용 시 팀 목록과 전차 표식의 색은 그대로 유지됩니다."
   },
   "lt": {
     "contacts": "Kontaktai",
@@ -140,7 +176,10 @@
     "battle_vehicle_highlight": "Tankų ir minižemėlapio žymekliai bei kontūrai",
     "one": "Draugas mūšyje",
     "many": "Draugai mūšyje",
-    "welcome": "Atsitiktiniuose mūšiuose abiejose komandose paryškinami draugai, nepriklausantys jūsų būriui."
+    "welcome": "Atsitiktiniuose mūšiuose abiejose komandose paryškinami draugai, nepriklausantys jūsų būriui.",
+    "xvm_roster_highlight": "Komandų sąrašai: su XVM nekeičiami",
+    "xvm_battle_vehicle_highlight": "Minižemėlapio žymekliai ir kontūrai",
+    "xvm_welcome": "Su XVM komandų sąrašai ir tankų žymekliai išlieka įprastų spalvų."
   },
   "nl": {
     "contacts": "Contacten",
@@ -151,7 +190,10 @@
     "battle_vehicle_highlight": "Tank- en minimapmarkeringen en omlijning",
     "one": "Een vriend in het gevecht",
     "many": "Vrienden in het gevecht",
-    "welcome": "In willekeurige gevechten worden vrienden buiten je peloton in beide teams gemarkeerd."
+    "welcome": "In willekeurige gevechten worden vrienden buiten je peloton in beide teams gemarkeerd.",
+    "xvm_roster_highlight": "Teamlijsten: ongewijzigd met XVM",
+    "xvm_battle_vehicle_highlight": "Minimapmarkeringen en omlijning",
+    "xvm_welcome": "Met XVM houden de teamlijsten en tankmarkeringen hun gewone kleuren."
   },
   "pl": {
     "contacts": "Kontakty",
@@ -162,7 +204,10 @@
     "battle_vehicle_highlight": "Znaczniki nad czołgami i na minimapie oraz obrysy",
     "one": "Znajomy w bitwie",
     "many": "Znajomi w bitwie",
-    "welcome": "W bitwach losowych znajomi spoza twojego plutonu są wyróżniani w obu drużynach."
+    "welcome": "W bitwach losowych znajomi spoza twojego plutonu są wyróżniani w obu drużynach.",
+    "xvm_roster_highlight": "Listy drużyn: z XVM bez zmian",
+    "xvm_battle_vehicle_highlight": "Znaczniki na minimapie i obrysy",
+    "xvm_welcome": "Z XVM listy drużyn i znaczniki nad czołgami zachowują zwykłe kolory."
   },
   "pt": {
     "contacts": "Contatos",
@@ -173,7 +218,10 @@
     "battle_vehicle_highlight": "Marcadores em tanques e no minimapa e contornos",
     "one": "Um amigo em batalha",
     "many": "Amigos em batalha",
-    "welcome": "Em Batalhas Aleatórias, os amigos fora do seu Pelotão são destacados nas duas equipes."
+    "welcome": "Em Batalhas Aleatórias, os amigos fora do seu Pelotão são destacados nas duas equipes.",
+    "xvm_roster_highlight": "Listas de equipes: sem mudança com XVM",
+    "xvm_battle_vehicle_highlight": "Marcadores no minimapa e contornos",
+    "xvm_welcome": "Com o XVM, as listas de equipes e os marcadores dos tanques mantêm as cores habituais."
   },
   "ro": {
     "contacts": "Contacte",
@@ -184,7 +232,10 @@
     "battle_vehicle_highlight": "Marcaje pe tancuri și minimapă și contururi",
     "one": "Un prieten în luptă",
     "many": "Prieteni în luptă",
-    "welcome": "În bătăliile aleatorii, prietenii din afara plutonului tău sunt evidențiați în ambele echipe."
+    "welcome": "În bătăliile aleatorii, prietenii din afara plutonului tău sunt evidențiați în ambele echipe.",
+    "xvm_roster_highlight": "Listele echipelor: neschimbate cu XVM",
+    "xvm_battle_vehicle_highlight": "Marcaje pe minimapă și contururi",
+    "xvm_welcome": "Cu XVM, listele echipelor și marcajele de pe tancuri își păstrează culorile obișnuite."
   },
   "ru": {
     "contacts": "Контакты",
@@ -195,7 +246,10 @@
     "battle_vehicle_highlight": "Маркеры над танками и на миникарте, обводка",
     "one": "Друг в бою",
     "many": "Друзья в бою",
-    "welcome": "В случайных боях друзья вне вашего взвода выделяются в обеих командах."
+    "welcome": "В случайных боях друзья вне вашего взвода выделяются в обеих командах.",
+    "xvm_roster_highlight": "Списки команд: с XVM не меняются",
+    "xvm_battle_vehicle_highlight": "Маркеры на миникарте и обводка",
+    "xvm_welcome": "С XVM списки команд и маркеры над танками остаются в обычных цветах."
   },
   "sv": {
     "contacts": "Kontakter",
@@ -206,7 +260,10 @@
     "battle_vehicle_highlight": "Markörer över stridsvagnar och på minikartan samt konturer",
     "one": "En vän i striden",
     "many": "Vänner i striden",
-    "welcome": "I slumpstrider markeras vänner utanför din pluton i båda lagen."
+    "welcome": "I slumpstrider markeras vänner utanför din pluton i båda lagen.",
+    "xvm_roster_highlight": "Laglistor: oförändrade med XVM",
+    "xvm_battle_vehicle_highlight": "Markörer på minikartan och konturer",
+    "xvm_welcome": "Med XVM behåller laglistorna och stridsvagnsmarkörerna sina vanliga färger."
   },
   "th": {
     "contacts": "รายชื่อผู้ติดต่อ",
@@ -217,7 +274,10 @@
     "battle_vehicle_highlight": "เครื่องหมายเหนือรถถังและบนแผนที่ย่อ พร้อมเส้นขอบ",
     "one": "เพื่อนในการรบ",
     "many": "เพื่อนหลายคนในการรบ",
-    "welcome": "ในการรบสุ่ม เพื่อนที่อยู่นอกหมวดรถถังของคุณจะถูกไฮไลต์ทั้งสองทีม"
+    "welcome": "ในการรบสุ่ม เพื่อนที่อยู่นอกหมวดรถถังของคุณจะถูกไฮไลต์ทั้งสองทีม",
+    "xvm_roster_highlight": "รายชื่อทีม: ไม่เปลี่ยนเมื่อใช้ XVM",
+    "xvm_battle_vehicle_highlight": "เครื่องหมายบนแผนที่ย่อและเส้นขอบ",
+    "xvm_welcome": "เมื่อใช้ XVM รายชื่อทีมและเครื่องหมายเหนือรถถังจะใช้สีตามปกติ"
   },
   "tr": {
     "contacts": "Kişiler",
@@ -228,7 +288,10 @@
     "battle_vehicle_highlight": "Tank ve mini harita işaretleri ve dış çizgiler",
     "one": "Savaşta bir arkadaş var",
     "many": "Savaşta arkadaşlar var",
-    "welcome": "Rastgele Savaşlarda, müfrezenizde olmayan arkadaşlarınız her iki ekipte de vurgulanır."
+    "welcome": "Rastgele Savaşlarda, müfrezenizde olmayan arkadaşlarınız her iki ekipte de vurgulanır.",
+    "xvm_roster_highlight": "Takım listeleri: XVM ile değişmez",
+    "xvm_battle_vehicle_highlight": "Mini harita işaretleri ve dış çizgiler",
+    "xvm_welcome": "XVM ile takım listeleri ve tank işaretleri her zamanki renklerinde kalır."
   },
   "uk": {
     "contacts": "Контакти",
@@ -239,7 +302,10 @@
     "battle_vehicle_highlight": "Позначки над танками й на мінімапі та контур",
     "one": "Друг у бою",
     "many": "Друзі в бою",
-    "welcome": "У випадкових боях друзі поза вашим взводом виділяються в обох командах."
+    "welcome": "У випадкових боях друзі поза вашим взводом виділяються в обох командах.",
+    "xvm_roster_highlight": "Списки команд: з XVM не змінюються",
+    "xvm_battle_vehicle_highlight": "Позначки на мінімапі та контур",
+    "xvm_welcome": "З XVM списки команд і позначки над танками лишаються у звичних кольорах."
   },
   "vi": {
     "contacts": "Danh bạ",
@@ -250,7 +316,10 @@
     "battle_vehicle_highlight": "Dấu trên xe, bản đồ nhỏ và đường viền",
     "one": "Một người bạn trong trận",
     "many": "Bạn bè trong trận",
-    "welcome": "Trong Trận đánh Ngẫu nhiên, bạn bè ngoài Trung đội của bạn được đánh dấu ở cả hai đội."
+    "welcome": "Trong Trận đánh Ngẫu nhiên, bạn bè ngoài Trung đội của bạn được đánh dấu ở cả hai đội.",
+    "xvm_roster_highlight": "Danh sách đội: giữ nguyên khi có XVM",
+    "xvm_battle_vehicle_highlight": "Dấu trên bản đồ nhỏ và đường viền",
+    "xvm_welcome": "Khi có XVM, danh sách đội và dấu trên xe giữ màu như thường."
   },
   "zh-cn": {
     "contacts": "联系人",
@@ -261,7 +330,10 @@
     "battle_vehicle_highlight": "坦克与小地图标记及描边",
     "one": "战斗中有好友",
     "many": "战斗中有多位好友",
-    "welcome": "在随机战斗中，双方队伍里不在您小队中的好友都会高亮显示。"
+    "welcome": "在随机战斗中，双方队伍里不在您小队中的好友都会高亮显示。",
+    "xvm_roster_highlight": "队伍列表：使用 XVM 时保持不变",
+    "xvm_battle_vehicle_highlight": "小地图标记与描边",
+    "xvm_welcome": "使用 XVM 时，队伍列表和坦克标记保持原有颜色。"
   },
   "zh-tw": {
     "contacts": "聯絡人",
@@ -272,6 +344,9 @@
     "battle_vehicle_highlight": "戰車與小地圖標記及輪廓",
     "one": "戰鬥中有好友",
     "many": "戰鬥中有多位好友",
-    "welcome": "在隨機戰鬥中，雙方隊伍中未加入您裝甲排的好友都會以醒目方式標示。"
+    "welcome": "在隨機戰鬥中，雙方隊伍中未加入您裝甲排的好友都會以醒目方式標示。",
+    "xvm_roster_highlight": "隊伍列表：使用 XVM 時維持不變",
+    "xvm_battle_vehicle_highlight": "小地圖標記與輪廓",
+    "xvm_welcome": "使用 XVM 時，隊伍列表與戰車標記維持原有顏色。"
   }
 }
