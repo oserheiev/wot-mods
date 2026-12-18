@@ -2,7 +2,7 @@
 
 import logging
 
-from gui.mods.frontline_client import LINE_STYLES, read_settings, write_settings
+from gui.mods.frontline_client import read_settings, write_settings
 from gui.mods.frontline_labels import get_labels
 
 
@@ -25,7 +25,7 @@ class FrontlineSettings(object):
 
     def on_change(self, event):
         action, index = event.get('action'), event.get('index')
-        choices = {'distance': _DISTANCES, 'style': LINE_STYLES}.get(action)
+        choices = {'distance': _DISTANCES}.get(action)
         value = event.get('value')
         if action == 'enabled' and isinstance(value, bool):
             self.pending = self.pending._replace(enabled=value)
@@ -56,13 +56,10 @@ class FrontlineSettings(object):
             'enabledLabel': self.labels['enabledLabel'],
             'enabled': self.pending.enabled,
             'checkDistanceLabel': self.labels['checkDistance'],
-            'lineStyleLabel': self.labels['lineStyle'],
             'saveErrorLabel': self.labels['saveError'],
             'welcomeLabel': self.labels['showWelcome'] if self.welcome_available else '',
             'distanceLabels': [self.labels['distanceFormat'].format(distance=value) for value in _DISTANCES],
-            'styleLabels': [self.labels[style] for style in LINE_STYLES],
             'distance': _DISTANCES.index(self.pending.distance),
-            'style': LINE_STYLES.index(self.pending.style),
             'dirty': self.pending != self.saved,
             'error': self.error,
         })

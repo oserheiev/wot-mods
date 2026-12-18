@@ -6,8 +6,7 @@ from collections import namedtuple
 
 
 _PRESETS = (50, 100, 150)
-LINE_STYLES = ('angular', 'smooth')
-Settings = namedtuple('Settings', 'distance style enabled')
+Settings = namedtuple('Settings', 'distance enabled')
 
 
 def _read_config(path):
@@ -24,17 +23,15 @@ def _read_config(path):
 
 def read_settings(path):
     config = _read_config(path)
-    distance, style = config.get('check_distance'), config.get('line_style')
-    return Settings(int(distance) if distance in _PRESETS else 50,
-                    style if style in LINE_STYLES else 'angular', config.get('enabled') is not False)
+    distance = config.get('check_distance')
+    return Settings(int(distance) if distance in _PRESETS else 50, config.get('enabled') is not False)
 
 
 def write_settings(path, value):
-    if (value.distance not in _PRESETS or value.style not in LINE_STYLES
-            or not isinstance(value.enabled, bool)):
+    if value.distance not in _PRESETS or not isinstance(value.enabled, bool):
         return False
     settings = _read_config(path)
-    settings.update(check_distance=int(value.distance), line_style=value.style, enabled=value.enabled)
+    settings.update(check_distance=int(value.distance), enabled=value.enabled)
     _write_config(path, settings)
     return True
 
@@ -102,16 +99,6 @@ def read_positions(roster, entries, team, attached_id, attached_position, live_l
 
 def world_position(vector):
     return vector[0], vector[2]
-
-
-def opening_bases(bases, team):
-    ally, enemy = [], []
-    for owner, position, _ in bases:
-        if owner == team:
-            ally.append(world_position(position))
-        elif owner:
-            enemy.append(world_position(position))
-    return tuple(ally + enemy) if len(ally) == len(enemy) == 1 else ()
 
 
 def create_payload(bounds, segments, regions=()):

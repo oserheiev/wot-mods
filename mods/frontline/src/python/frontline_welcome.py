@@ -8,5 +8,4 @@ def build_payload():
     return {'title': 'Frontline', 'intro': labels['intro'], 'gotIt': labels['gotIt'],
             'mapImage': 'gui/maps/icons/frontline/prokhorovka-battle.png',
             'description': [labels['battleValue']],
-            'legend': [labels[key] for key in ('legendCurrent', 'legendLastKnown',
-                                               'legendOpening', 'legendOutline')]}
+            'legend': [labels[key] for key in ('legendCurrent', 'legendLastKnown', 'legendOutline')]}

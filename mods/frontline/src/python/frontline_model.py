@@ -77,12 +77,8 @@ def _frontline(bounds, allies, remembered, spotted):
 
 
 class Frontline(object):
-    def __init__(self, bounds, bases):
+    def __init__(self, bounds):
         self._bounds = bounds
-        self._opening = _EMPTY_FRAME
-        if len(bases) == 2:
-            base_frame = _frontline(bounds, {1: bases[0]}, {}, {2: bases[1]})
-            self._opening = Frame(tuple(('opening', a, b) for _, a, b in base_frame.segments), ())
         self._positions = {}
         self._has_contact = False
         self._last_line = ()
@@ -107,7 +103,7 @@ class Frontline(object):
         self._positions.update(spotted)
 
         if not self._has_contact:
-            return self._opening
+            return _EMPTY_FRAME
         frame = _frontline(self._bounds, allies, remembered, spotted)
         if frame.segments:
             self._last_line = frame.segments

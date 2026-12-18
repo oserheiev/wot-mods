@@ -10,7 +10,7 @@ import Math
 from constants import ARENA_BONUS_TYPE, ARENA_PERIOD
 from gui.Scaleform.daapi.view.battle.classic.minimap import ClassicMinimapComponent
 from gui.battle_control.battle_constants import VEHICLE_LOCATION
-from gui.mods.frontline_client import (acknowledge_welcome, create_payload, opening_bases,
+from gui.mods.frontline_client import (acknowledge_welcome, create_payload,
                                        read_positions, read_settings, welcome_acknowledged, world_position)
 from gui.mods.frontline_model import Frontline
 from gui.mods.frontline_style import smooth_paths
@@ -107,7 +107,7 @@ class Overlay(object):
         low, high = view.getBoundingBox()
         bounds = ((low[0], low[1]), (high[0], high[1]))
         if self.model is None:
-            self.model = Frontline(bounds, opening_bases(visitor.type.getTeamBasePositionsIterator(), team))
+            self.model = Frontline(bounds)
         attached_id = data.getAttachedVehicleID() or data.getPlayerVehicleID()
         attached_tank = BigWorld.entity(attached_id) if attached_id else None
         position = world_position(attached_tank.position) if attached_tank is not None else None
@@ -121,8 +121,7 @@ class Overlay(object):
             spotted = {}
         frame = self.model.update(allies, spotted, living, self.settings.distance)
         lines, fills = create_payload(bounds, frame.segments, frame.regions)
-        if self.settings.style == 'smooth':
-            lines, fills = smooth_paths(lines, fills)
+        lines, fills = smooth_paths(lines, fills)
         self._draw(flash, (lines, fills))
 
     def _draw(self, flash, frame):
