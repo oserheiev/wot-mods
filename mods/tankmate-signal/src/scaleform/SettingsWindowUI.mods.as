@@ -5,9 +5,7 @@
       private var frontlineContent:Sprite;
       private var frontlineState:Object;
       private var frontlineDistance:DropdownMenu;
-      private var frontlineStyle:DropdownMenu;
       private var frontlineDistanceLabel:TextField;
-      private var frontlineStyleLabel:TextField;
       private var frontlineError:TextField;
       private var frontlineWelcome:SoundButtonEx;
       private var frontlineEnabled:CheckBox;
@@ -533,15 +531,12 @@
          this.frontlineContent.addChild(this.frontlineEnabled);
          this.frontlineEnabled.addEventListener(Event.SELECT, this.onFrontlineEnabled, false, 0, true);
          this.frontlineDistanceLabel = this.frontlineLabel(113);
-         this.frontlineStyleLabel = this.frontlineLabel(161);
          this.frontlineDistance = this.makePanelMenu(this.frontlineContent, 110, 3);
-         this.frontlineStyle = this.makePanelMenu(this.frontlineContent, 158, 2);
          this.frontlineDistance.addEventListener(ListEvent.INDEX_CHANGE, this.onFrontlineChoice, false, 0, true);
-         this.frontlineStyle.addEventListener(ListEvent.INDEX_CHANGE, this.onFrontlineChoice, false, 0, true);
-         this.frontlineError = this.frontlineLabel(206);
+         this.frontlineError = this.frontlineLabel(158);
          this.frontlineError.visible = false;
          this.frontlineWelcome = this.makeWelcomeButton(this.frontlineContent, FRONTLINE_LINK);
-         this.frontlineWelcome.y = 246;
+         this.frontlineWelcome.y = 198;
          this.syncFrontlineControls();
       }
 
@@ -694,17 +689,14 @@
          }
          this.frontlineWelcome.data = this.settingsLink(data, FRONTLINE_LINK);
          this.frontlineDistanceLabel.text = data.checkDistanceLabel;
-         this.frontlineStyleLabel.text = data.lineStyleLabel;
          this.frontlineError.text = data.saveErrorLabel;
          this.frontlineError.visible = Boolean(data.error);
          this.setPanelButtonLabel(this.frontlineWelcome, data.welcomeLabel);
          if(this.frontlineDistance.dataProvider.length == 0)
          {
             this.frontlineDistance.dataProvider = this.panelChoices(data.distanceLabels);
-            this.frontlineStyle.dataProvider = this.panelChoices(data.styleLabels);
          }
          this.frontlineDistance.selectedIndex = int(data.distance);
-         this.frontlineStyle.selectedIndex = int(data.style);
          this.tankmateSync = false;
       }
 
@@ -757,7 +749,7 @@
          if(!this.tankmateSync && this.frontlineState != null && event.index >= 0)
          {
             onSettingsChangeS(this.settingsLink(this.frontlineState, FRONTLINE_LINK), {
-               action:event.currentTarget == this.frontlineDistance ? "distance" : "style", index:event.index});
+               action:"distance", index:event.index});
          }
       }
 
@@ -1069,9 +1061,7 @@
             this.frontlineWelcome.dispose();
             this.wwiiFactsWelcome.dispose();
             this.frontlineDistance.removeEventListener(ListEvent.INDEX_CHANGE, this.onFrontlineChoice);
-            this.frontlineStyle.removeEventListener(ListEvent.INDEX_CHANGE, this.onFrontlineChoice);
             this.frontlineDistance.dispose();
-            this.frontlineStyle.dispose();
             this.tankmateInnerTabs.removeEventListener(IndexEvent.INDEX_CHANGE, this.onInnerTab);
             this.tankmateInnerTabs.dispose();
             this.tankmateFieldSet.dispose();

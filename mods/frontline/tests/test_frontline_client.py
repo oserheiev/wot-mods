@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src' / 'python'))
 
-from frontline_client import Settings, create_payload, opening_bases, read_positions, read_settings, write_settings
+from frontline_client import Settings, create_payload, read_positions, read_settings, write_settings
 
 
 class ClientDataTests(unittest.TestCase):
@@ -54,32 +54,27 @@ class ClientDataTests(unittest.TestCase):
         self.assertEqual((allies, spotted, living), ({}, {}, {3}))
 
     def test_projects_data_to_the_minimap_with_north_at_the_top(self):
-        line = (('opening', (-100, 400), (400, -100)),)
+        line = (('outline', (-100, 400), (400, -100)),)
         regions = (('ally', ((-100, 400), (400, 400), (400, -100))),)
         self.assertEqual(create_payload(((-100, -100), (400, 400)), line, regions),
-                         ([['opening', [0, 0], [1, 1]]], [['ally', [0, 0], [1, 0], [1, 1]]]))
-
-    def test_reads_opposing_stock_base_tuples_and_ignores_neutral_bases(self):
-        bases = [(0, (200, 3, 100), 0), (1, (100, 4, 200), 0), (2, (400, 5, 600), 0)]
-        self.assertEqual(opening_bases(bases, 1), ((100, 200), (400, 600)))
-        self.assertEqual(opening_bases(bases[:2], 1), ())
+                         ([['outline', [0, 0], [1, 1]]], [['ally', [0, 0], [1, 0], [1, 1]]]))
 
     def test_preset_persists_without_removing_other_values(self):
         with tempfile.TemporaryDirectory() as working:
             path = Path(working) / 'frontline.json'
             path.write_text('{"other": true}', encoding='utf-8')
-            self.assertEqual(read_settings(str(path)), Settings(50, 'angular', True))
-            self.assertTrue(write_settings(str(path), Settings(150, 'smooth', False)))
-            self.assertEqual(read_settings(str(path)), Settings(150, 'smooth', False))
-            self.assertFalse(write_settings(str(path), Settings(60, 'smooth', True)))
+            self.assertEqual(read_settings(str(path)), Settings(50, True))
+            self.assertTrue(write_settings(str(path), Settings(150, False)))
+            self.assertEqual(read_settings(str(path)), Settings(150, False))
+            self.assertFalse(write_settings(str(path), Settings(60, True)))
             self.assertEqual(json.loads(path.read_text(encoding='utf-8')),
-                             {'other': True, 'check_distance': 150, 'line_style': 'smooth', 'enabled': False})
+                             {'other': True, 'check_distance': 150, 'enabled': False})
 
-    def test_existing_distance_config_defaults_to_angular(self):
+    def test_existing_distance_config_defaults_distance(self):
         with tempfile.TemporaryDirectory() as working:
             path = Path(working) / 'frontline.json'
             path.write_text('{"check_distance": 100}', encoding='utf-8')
-            self.assertEqual(read_settings(str(path)), Settings(100, 'angular', True))
+            self.assertEqual(read_settings(str(path)), Settings(100, True))
 
 
     def test_only_a_false_boolean_disables_legacy_configuration(self):

@@ -74,7 +74,7 @@ class FrontlineEnabledTests(unittest.TestCase):
         modules = {
             'BattleReplay': SimpleNamespace(g_replayCtrl=None),
             'BigWorld': SimpleNamespace(callback=self.schedule, cancelCallback=self.cancel, entity=lambda _: None),
-            'Math': SimpleNamespace(),
+            'Math': SimpleNamespace(Matrix=lambda matrix: SimpleNamespace(translation=matrix)),
             'constants': SimpleNamespace(ARENA_BONUS_TYPE=SimpleNamespace(REGULAR=1),
                                          ARENA_PERIOD=SimpleNamespace(BATTLE=3, AFTERBATTLE=4)),
             'gui.Scaleform.daapi.view.battle.classic.minimap': SimpleNamespace(ClassicMinimapComponent=MinimapComponent),
@@ -99,17 +99,18 @@ class FrontlineEnabledTests(unittest.TestCase):
     def battle_view(self, draws, visibility):
         roster = [SimpleNamespace(team=team, vehicleID=team * 100 + index, isAlive=lambda: True)
                   for team in (1, 2) for index in range(15)]
-        bases = [(1, (100, 0, 100), 0), (2, (900, 0, 900), 0)]
-        visitor = SimpleNamespace(
-            getArenaBonusType=lambda: 1, getArenaPeriod=lambda: 3,
-            type=SimpleNamespace(getTeamBasePositionsIterator=lambda: iter(bases)))
+        def entry(position):
+            return SimpleNamespace(isActive=lambda: True, getLocation=lambda: 1, getMatrix=lambda: position)
+
+        entries = {100: entry((100, 0, 100)), 200: entry((900, 0, 900))}
+        visitor = SimpleNamespace(getArenaBonusType=lambda: 1, getArenaPeriod=lambda: 3)
         data = SimpleNamespace(getVehiclesInfoIterator=lambda: iter(roster), getNumberOfTeam=lambda: 1,
                                getAttachedVehicleID=lambda: None, getPlayerVehicleID=lambda: None)
         return TestableView(
             sessionProvider=SimpleNamespace(arenaVisitor=visitor, getArenaDP=lambda: data),
             flashObject=SimpleNamespace(as_setFrontlineEnabled=visibility.append,
                                        as_drawFrontline=lambda lines, fills: draws.append((lines, fills))),
-            _isDAAPIInited=lambda: True, getPlugin=lambda _: SimpleNamespace(_entries={}),
+            _isDAAPIInited=lambda: True, getPlugin=lambda _: SimpleNamespace(_entries=entries),
             getBoundingBox=lambda: ((0, 0), (1000, 1000)))
 
     def test_applying_disabled_clears_an_existing_line_and_reenable_redraws(self):
@@ -124,11 +125,11 @@ class FrontlineEnabledTests(unittest.TestCase):
         self.assertTrue(draws[-1][0])
         self.assertTrue(visibility[-1])
 
-        mod['_apply_preferences'](frontline_client.Settings(50, 'angular', False))
+        mod['_apply_preferences'](frontline_client.Settings(50, False))
         self.assertFalse(visibility[-1])
         self.assertIsNone(self.callback)
 
-        mod['_apply_preferences'](frontline_client.Settings(50, 'angular', True))
+        mod['_apply_preferences'](frontline_client.Settings(50, True))
         self.callback()
         self.assertEqual(visibility, [True, False, True])
         self.assertEqual(len(draws), 2)

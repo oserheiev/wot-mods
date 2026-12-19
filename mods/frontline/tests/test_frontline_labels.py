@@ -17,8 +17,8 @@ class FrontlineLabelsTests(unittest.TestCase):
         common = ROOT.parent / 'tankmate-signal/src/translations/welcome-labels.json'
         supported = json.loads(common.read_text(encoding='utf-8'))
         self.assertEqual(set(self.catalog), set(supported))
-        expected = set('intro battleValue checkDistance lineStyle angular smooth saveError distanceFormat '
-                       'enabledLabel modsLabel gotIt showWelcome legendCurrent legendLastKnown legendOpening legendOutline'.split())
+        expected = set('intro battleValue checkDistance saveError distanceFormat '
+                       'enabledLabel modsLabel gotIt showWelcome legendCurrent legendLastKnown legendOutline'.split())
         for language, labels in self.catalog.items():
             with self.subTest(language=language):
                 self.assertEqual(set(labels), expected)

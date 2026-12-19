@@ -537,7 +537,7 @@
          if(data.legend != null)
          {
             var rowY:Number = body.y + body.height + 24;
-            var dashLengths:Array = [94, 15, 5, 15];
+            var dashLengths:Array = [94, 15, 15];
             for(var i:int = 0; i < data.legend.length; ++i)
             {
                var label:TextField = this.welcomeText(data.legend[i], 962, rowY, 726, 62, 35);
