@@ -26,7 +26,7 @@ The game runs Python 2.7. Keep the mod's `src/python/` compatible with it and av
 
 Use the client's existing APIs and native Scaleform components. Settings must work without Aslain Mod Menu, OpenWG, or another settings provider. Inspect the installed client implementation when changing unfamiliar interfaces rather than guessing method names or event values.
 
-For in-game mod UI design, implementation, or review, read the WoT UI Design Guide at `skills/wot-ui-design-guide/SKILL.md` if it is available in your checkout.
+For in-game mod UI design, implementation, or review, read the WoT UI Design Guide at `.agents/skills/wot-ui-design-guide/SKILL.md` (linked from `.claude/skills` so Claude Code finds it) if it is available in your checkout.
 
 ## Build and verify
 
