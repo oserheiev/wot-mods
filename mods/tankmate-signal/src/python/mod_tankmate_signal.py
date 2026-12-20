@@ -51,6 +51,9 @@ _TEXT_RIGHT_PADDING = 20.0
 _CAPTION_CAP_HEIGHT = 36 * 0.7  # Segoe UI capitals at the 36 px banner caption size
 _STATUS_WIDTH = 160.0
 _STATUS_HEIGHT = 22.0
+# Below the battle friend announcement (204-282 px) and the Garage vehicle name, above the reticle.
+_TOP_BANNER_INSET = 0.27
+_TOP_BANNER_MIN_TOP = 290.0
 _STACK_LIMIT = 3
 _SHOW_DURATION = 5.0
 _ROSTER_QUIET_TIME = 1.5
@@ -391,6 +394,11 @@ def _styled_banner_sample(style, state, design, name, clan, shortcut):
     width, height = design['size']
     images = [_image_layer(_PLATE_TEXTURE_ROOT + 'plate-' + style + '-' + state + '.png', 0, 0, width, height)]
     labels = [_styled_caption(design, 'name', 'friendName', name, '#EDE6D9', clan=clan)]
+    if 'art' in design:
+        # Client artwork is referenced in place; a later client may drop it.
+        path, x, y, art_width, art_height = design['art']
+        if ResMgr.isFile(path):
+            images.append(dict(_image_layer(path, x, y, art_width, art_height), role='art'))
     caption = 'offline' if state == 'offline' else 'online'
     status_color = design.get('stateColor', '#E16D5D' if state == 'offline' else '#9CC280')
     images.append(_styled_caption_image(design, 'status', 'friendStatus', caption, status_color))
@@ -398,6 +406,13 @@ def _styled_banner_sample(style, state, design, name, clan, shortcut):
         images.append(_styled_caption_image(design, 'message', 'whisper', 'ready', '#F1EADB', 'center'))
         labels.append(_styled_caption(design, 'hotkey', 'whisperHotkey', shortcut, '#AFA795', 'center'))
     return dict(width=width, height=height, images=images, labels=labels)
+
+
+def _stack_limit():
+    # Stacked top-centre banners would reach down over the reticle.
+    if _banner_style != _DEFAULT_BANNER_STYLE and _banner_styles()[0][_banner_style].get('placement'):
+        return 1
+    return _STACK_LIMIT
 
 
 def _banner_scale(screen_height):
@@ -919,6 +934,7 @@ class NotificationPlate(object):
             self.whisper_action = PreviewWhisperButton()
             self.preview_binding, _ = _parse_whisper_hotkey(self.shortcut)
         self.styled = style != _DEFAULT_BANNER_STYLE
+        self.placement = _banner_styles()[0][style].get('placement') if self.styled else None
         show_action = self.whisper_action is not None
         if self.styled:
             state = ('online' if show_action else 'passive') if online else 'offline'
@@ -1052,6 +1068,8 @@ class NotificationPlate(object):
                 gap = 6 * self.scale
                 caption.width -= clan.text_width + gap
                 caption.set_text(label['text'])
+                if label['align'] == 'center':
+                    clan.x += (caption.width - caption.text_width) / 2.0
                 clan.x += caption.text_width + gap
                 self.captions['clanTag'] = clan
                 self.backdrop.addChild(clan.component, 'clanTag')
@@ -1097,10 +1115,16 @@ class NotificationPlate(object):
         x = round(hidden_x + (resting_x - hidden_x) * visible_fraction)
         y = (1.0 - position[1]) * screen_height / 2.0 + stack_offset
         y = round(max(0.0, min(y, screen_height - self.height)))
+        if self.placement == 'top-center':
+            x = round((screen_width - self.width) / 2.0)
+            top = max(_TOP_BANNER_MIN_TOP, screen_height * _TOP_BANNER_INSET)
+            resting_y = min(top + stack_offset, screen_height - self.height)
+            hidden_y = -self.height - 2.0
+            y = round(hidden_y + (resting_y - hidden_y) * visible_fraction)
         self.backdrop.position = (x, y, 0.3)
         if self.styled:
-            for component, left, top in self.styled_layers.values():
-                component.position = (round(x + left), round(y + top), 0.1)
+            for role, (component, left, top) in self.styled_layers.items():
+                component.position = (round(x + left), round(y + top), 0.2 if role == 'art' else 0.1)
             for caption in self.captions.values():
                 caption.place(x, y)
             if self.action_rect is not None and self.whisper_action is not None:
@@ -1573,10 +1597,11 @@ def _tick():
             if position is None:
                 _hide_popups()
             else:
-                while len(_visible_popups) < _STACK_LIMIT and _presence.pending:
+                limit = _stack_limit()
+                while len(_visible_popups) < limit and _presence.pending:
                     (friend_key, _), (name, online) = _presence.pending.popitem(last=False)
                     _show_notification(name, online, scene, now, position, anchor, friend_key)
-                if _test_notification_pending and len(_visible_popups) < _STACK_LIMIT:
+                if _test_notification_pending and len(_visible_popups) < limit:
                     _test_notification_pending = False
                     _show_notification(_whisper_strings()['sample_notification'], True, scene, now, position, anchor)
                 _layout_notifications(scene, position, now)

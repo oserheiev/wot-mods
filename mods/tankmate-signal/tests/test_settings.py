@@ -49,9 +49,10 @@ class ModsSettingsTests(unittest.TestCase):
     def test_banner_options_and_config_fallback(self):
         self.panel.sync_ui()
         payload = self.window.flashObject.as_setTankmateSettings.call_args.args[0]
-        self.assertEqual(len(set(payload["bannerStyleLabels"])), 9)
+        self.assertEqual(len(set(payload["bannerStyleLabels"])), 13)
         self.assertEqual(payload["bannerStyleLabels"][1], "Service alert")
-        self.assertEqual(payload["bannerStyleLabels"][-1], "Field comms")
+        self.assertEqual(payload["bannerStyleLabels"][8:],
+                         ["Field comms", "Contact list", "Garage notice", "Battle ticker", "Top announcement"])
         self.assertEqual(payload["bannerStyle"], 0)
         locales = json.loads((TRANSLATIONS / "status-labels.json").read_text(encoding="utf-8"))
         for locale in locales:
@@ -60,10 +61,10 @@ class ModsSettingsTests(unittest.TestCase):
                 self.panel.sync_ui()
                 localized = self.window.flashObject.as_setTankmateSettings.call_args.args[0]
                 labels = localized["bannerStyleLabels"]
-                self.assertEqual(len(set(labels)), 9)
+                self.assertEqual(len(set(labels)), 13)
                 self.assertTrue(all(label and not label[0].isdigit() for label in labels))
                 self.assertTrue(localized["bannerSizeLabel"])
-        for invalid in (-1, 9, True, 2.5, "2", None):
+        for invalid in (-1, 13, True, 2.5, "2", None):
             self.panel.on_change({"action": "banner_style", "index": invalid})
             self.assertFalse(self.panel.dirty)
         self.path.parent.mkdir()
@@ -381,6 +382,81 @@ class ModsSettingsTests(unittest.TestCase):
                     self.assertLess(plates[0].width, plates[1].width)
                     self.assertLess(plates[1].width, plates[2].width)
                     self.assertLess(plates[0].height, plates[2].height)
+
+    def stub_hud(self):
+        class Panel:
+            def __init__(self, path):
+                self.textureName = path
+                self.addChild = Mock()
+
+            @property
+            def width(self):
+                return self.size[0]
+
+            @property
+            def height(self):
+                return self.size[1]
+
+        simple = Mock(side_effect=Panel)
+        simple.eMaterialFX = SimpleNamespace(BLEND=1)
+        simple.eFilterType = SimpleNamespace(LINEAR=1)
+        simple.eHAnchor = simple.eVAnchor = SimpleNamespace(LEFT=1, TOP=1)
+        self.mod.GUI.Simple = simple
+        self.mod.GUI.Text = Mock(side_effect=lambda text: SimpleNamespace(
+            text=text, stringDimensions=lambda value: (8 * len(value), 16)))
+        self.mod.GUI.screenResolution = Mock(return_value=(1920, 1080))
+
+    def test_surface_styles_keep_every_slot_inside_the_banner_budget(self):
+        styles = self.mod._banner_styles()[0]
+        for style in ("contact", "notice", "feed", "announce"):
+            for state in ("online", "offline", "passive"):
+                with self.subTest(style=style, state=state):
+                    design = styles[style][state]
+                    width, height = design["size"]
+                    self.assertLessEqual(width, 400)
+                    self.assertEqual("action" in design, state == "online")
+                    for key in ("name", "status", "action", "message", "hotkey"):
+                        if key in design:
+                            x, y, slot_width, slot_height = design[key]
+                            self.assertGreaterEqual(min(x, y), 0)
+                            self.assertLessEqual(x + slot_width, width)
+                            self.assertLessEqual(y + slot_height, height)
+
+    def test_hangar_notice_draws_client_art_behind_its_captions(self):
+        self.stub_hud()
+        self.mod.ResMgr.isFile = Mock(return_value=True)
+        popup = self.mod.NotificationPlate("Friend", False, 0, style="notice")
+        popup.move(self.mod._HANGAR_POSITION, 1)
+        art, _, _ = popup.styled_layers["art"]
+        self.assertEqual(art.textureName, "gui/maps/icons/library/BgClanQuestNotification-1.png")
+        self.assertGreater(art.position[2], popup.styled_layers["friendStatus"][0].position[2])
+
+        self.mod.ResMgr.isFile = Mock(return_value=False)
+        plain = self.mod.NotificationPlate("Friend", False, 0, style="notice")
+        self.assertNotIn("art", plain.styled_layers)
+
+    def test_top_announcement_is_centred_and_drops_in_from_above(self):
+        self.stub_hud()
+        popup = self.mod.NotificationPlate("Friend", True, 0, clan_tag="WOLF", style="announce", preview=True)
+        popup.move(self.mod._HANGAR_POSITION, 1)
+        x, y, _ = popup.backdrop.position
+        self.assertEqual((x, y), (round((1920 - popup.width) / 2.0), round(1080 * 0.27)))
+        self.assertGreaterEqual(y, 282)  # clear of the battle friend announcement
+        self.assertGreaterEqual(popup.whisper_bounds[0], x)
+        self.assertLessEqual(popup.whisper_bounds[2], x + popup.width)
+        name, tag = popup.captions["friendName"], popup.captions["clanTag"]
+        left, right = name.component.position[0], tag.component.position[0] + tag.text_width
+        self.assertAlmostEqual((left + right) / 2.0, 960, delta=3)
+
+        popup.move(self.mod._HANGAR_POSITION, 1, stack_offset=90)
+        self.assertEqual(popup.backdrop.position[1], round(1080 * 0.27 + 90))
+        popup.move(self.mod._HANGAR_POSITION, 0)
+        self.assertLessEqual(popup.backdrop.position[1] + popup.height, 0)
+
+        self.mod.GUI.screenResolution.return_value = (1280, 720)
+        small = self.mod.NotificationPlate("Friend", True, 0, style="announce", preview=True)
+        small.move(self.mod._HANGAR_POSITION, 1)
+        self.assertEqual(small.backdrop.position[1], 290)
 
     def test_clear_binding_is_staged_until_apply(self):
         self.panel.stage("")

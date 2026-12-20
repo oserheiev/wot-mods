@@ -261,6 +261,18 @@ class NotificationTests(unittest.TestCase):
         self.tick()
         self.assertEqual(self.mod._show_notification.call_args.args[0], "D")
 
+    def test_top_announcement_shows_one_banner_at_a_time(self):
+        self.configure()
+        self.mod._banner_style = "announce"
+        self.mod._visible_scene.return_value = "hangar"
+        for name in ("A", "B"):
+            self.mod._presence.pending[((name, "shared"), None)] = (name, True)
+        self.tick()
+        self.assertEqual([call.args[0] for call in self.mod._show_notification.call_args_list], ["A"])
+        self.window.time.return_value = 5.0
+        self.tick()
+        self.assertEqual(self.mod._show_notification.call_args.args[0], "B")
+
     def test_sample_is_disabled_by_default(self):
         self.configure()
         self.mod._visible_scene.return_value = "hangar"
